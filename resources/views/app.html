@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+        <meta name="description" content="Free games, one gem wallet, one leaderboard.">
+        <meta name="theme-color" content="#7c5cf0">
+        <meta property="og:site_name" content="Polynux">
+        <meta property="og:type" content="website">
+        <meta property="og:title" content="Polynux">
+        <meta property="og:description" content="Free games, one gem wallet, one leaderboard.">
+        <meta name="twitter:card" content="summary">
+        <meta name="twitter:title" content="Polynux">
+        <meta name="twitter:description" content="Free games, one gem wallet, one leaderboard.">
+        <script>
+            (function () {
+                try {
+                    var mode = localStorage.getItem('nuxt-color-mode') || 'dark';
+                    var dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+                    document.documentElement.classList.toggle('dark', dark);
+                    document.documentElement.classList.toggle('light', !dark);
+                } catch (e) {}
+            })();
+        </script>
+        {{vite "resources/css/app.css" "resources/js/app.ts" (print "resources/js/pages/" .Component ".vue")}}
+        {{.Head}}
+    </head>
+    <body>
+        {{.Body}}
+    </body>
+</html>

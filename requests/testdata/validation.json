@@ -1,0 +1,2395 @@
+{
+ "spend": [
+  {
+   "input": {},
+   "result": {
+    "ok": false,
+    "message": "playerId: Invalid input: expected string, received undefined"
+   }
+  },
+  {
+   "input": [],
+   "result": {
+    "ok": false,
+    "message": "Invalid input: expected object, received array"
+   }
+  },
+  {
+   "input": "str",
+   "result": {
+    "ok": false,
+    "message": "Invalid input: expected object, received string"
+   }
+  },
+  {
+   "input": {
+    "playerId": "p"
+   },
+   "result": {
+    "ok": false,
+    "message": "amount: Invalid input: expected number, received undefined"
+   }
+  },
+  {
+   "input": {
+    "playerId": "",
+    "amount": 1,
+    "game": "g",
+    "idempotencyKey": "12345678"
+   },
+   "result": {
+    "ok": false,
+    "message": "playerId: Too small: expected string to have >=1 characters"
+   }
+  },
+  {
+   "input": {
+    "playerId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "amount": 1,
+    "game": "g",
+    "idempotencyKey": "12345678"
+   },
+   "result": {
+    "ok": false,
+    "message": "playerId: Too big: expected string to have <=100 characters"
+   }
+  },
+  {
+   "input": {
+    "playerId": "p",
+    "amount": "3",
+    "game": "g",
+    "idempotencyKey": "12345678"
+   },
+   "result": {
+    "ok": false,
+    "message": "amount: Invalid input: expected number, received string"
+   }
+  },
+  {
+   "input": {
+    "playerId": "p",
+    "amount": 1.5,
+    "game": "g",
+    "idempotencyKey": "12345678"
+   },
+   "result": {
+    "ok": false,
+    "message": "amount: Invalid input: expected int, received number"
+   }
+  },
+  {
+   "input": {
+    "playerId": "p",
+    "amount": 0,
+    "game": "g",
+    "idempotencyKey": "12345678"
+   },
+   "result": {
+    "ok": false,
+    "message": "amount: Too small: expected number to be >=1"
+   }
+  },
+  {
+   "input": {
+    "playerId": "p",
+    "amount": 100001,
+    "game": "g",
+    "idempotencyKey": "12345678"
+   },
+   "result": {
+    "ok": false,
+    "message": "amount: Too big: expected number to be <=100000"
+   }
+  },
+  {
+   "input": {
+    "playerId": "p",
+    "amount": 1,
+    "game": "",
+    "idempotencyKey": "12345678"
+   },
+   "result": {
+    "ok": false,
+    "message": "game: Too small: expected string to have >=1 characters"
+   }
+  },
+  {
+   "input": {
+    "playerId": "p",
+    "amount": 1,
+    "game": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "idempotencyKey": "12345678"
+   },
+   "result": {
+    "ok": false,
+    "message": "game: Too big: expected string to have <=40 characters"
+   }
+  },
+  {
+   "input": {
+    "playerId": "p",
+    "amount": 1,
+    "game": "g",
+    "idempotencyKey": "short"
+   },
+   "result": {
+    "ok": false,
+    "message": "idempotencyKey: Too small: expected string to have >=8 characters"
+   }
+  },
+  {
+   "input": {
+    "playerId": "p",
+    "amount": 1,
+    "game": "g",
+    "idempotencyKey": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "result": {
+    "ok": false,
+    "message": "idempotencyKey: Too big: expected string to have <=100 characters"
+   }
+  },
+  {
+   "input": {
+    "playerId": "p",
+    "amount": 1,
+    "game": "g",
+    "idempotencyKey": "12345678",
+    "reason": 5
+   },
+   "result": {
+    "ok": false,
+    "message": "reason: Invalid input: expected string, received number"
+   }
+  },
+  {
+   "input": {
+    "playerId": "p",
+    "amount": 1,
+    "game": "g",
+    "idempotencyKey": "12345678",
+    "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "result": {
+    "ok": false,
+    "message": "reason: Too big: expected string to have <=200 characters"
+   }
+  },
+  {
+   "input": {
+    "playerId": 5,
+    "amount": 1,
+    "game": "g",
+    "idempotencyKey": "12345678"
+   },
+   "result": {
+    "ok": false,
+    "message": "playerId: Invalid input: expected string, received number"
+   }
+  },
+  {
+   "input": {
+    "playerId": null,
+    "amount": null,
+    "game": null,
+    "idempotencyKey": null
+   },
+   "result": {
+    "ok": false,
+    "message": "playerId: Invalid input: expected string, received null"
+   }
+  },
+  {
+   "input": {
+    "playerId": "p",
+    "amount": true,
+    "game": "g",
+    "idempotencyKey": "12345678"
+   },
+   "result": {
+    "ok": false,
+    "message": "amount: Invalid input: expected number, received boolean"
+   }
+  },
+  {
+   "input": {
+    "playerId": "p",
+    "amount": 1,
+    "game": [
+     "g"
+    ],
+    "idempotencyKey": "12345678"
+   },
+   "result": {
+    "ok": false,
+    "message": "game: Invalid input: expected string, received array"
+   }
+  },
+  {
+   "input": {
+    "playerId": "p",
+    "amount": 1,
+    "game": {},
+    "idempotencyKey": "12345678"
+   },
+   "result": {
+    "ok": false,
+    "message": "game: Invalid input: expected string, received object"
+   }
+  },
+  {
+   "input": {
+    "playerId": "p",
+    "amount": 1e+300,
+    "game": "g",
+    "idempotencyKey": "12345678"
+   },
+   "result": {
+    "ok": false,
+    "message": "amount: Too big: expected int to be <=9007199254740991"
+   }
+  }
+ ],
+ "refund": [
+  {
+   "input": {},
+   "result": {
+    "ok": false,
+    "message": "spendId: Invalid input: expected string, received undefined"
+   }
+  },
+  {
+   "input": {
+    "spendId": ""
+   },
+   "result": {
+    "ok": false,
+    "message": "spendId: Too small: expected string to have >=1 characters"
+   }
+  },
+  {
+   "input": {
+    "spendId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "result": {
+    "ok": false,
+    "message": "spendId: Too big: expected string to have <=100 characters"
+   }
+  },
+  {
+   "input": {
+    "spendId": 3
+   },
+   "result": {
+    "ok": false,
+    "message": "spendId: Invalid input: expected string, received number"
+   }
+  }
+ ],
+ "stars": [
+  {
+   "input": {},
+   "result": {
+    "ok": false,
+    "message": "playerId: playerId is required (the launch token sub)"
+   }
+  },
+  {
+   "input": {
+    "playerId": "p"
+   },
+   "result": {
+    "ok": false,
+    "message": "game: game is required (a slug from your manifest)"
+   }
+  },
+  {
+   "input": {
+    "playerId": "p",
+    "game": "g"
+   },
+   "result": {
+    "ok": false,
+    "message": "stars: stars is required: an integer level from 0 to 10"
+   }
+  },
+  {
+   "input": {
+    "playerId": "p",
+    "game": "g",
+    "stars": 1
+   },
+   "result": {
+    "ok": false,
+    "message": "seq: seq is required: a positive integer you increase with every change for this player and game"
+   }
+  },
+  {
+   "input": {
+    "playerId": "p",
+    "game": "g",
+    "stars": 1.5,
+    "seq": 1
+   },
+   "result": {
+    "ok": false,
+    "message": "stars: stars must be an integer"
+   }
+  },
+  {
+   "input": {
+    "playerId": "p",
+    "game": "g",
+    "stars": -1,
+    "seq": 1
+   },
+   "result": {
+    "ok": false,
+    "message": "stars: stars must be 0 or more"
+   }
+  },
+  {
+   "input": {
+    "playerId": "p",
+    "game": "g",
+    "stars": 11,
+    "seq": 1
+   },
+   "result": {
+    "ok": false,
+    "message": "stars: stars must be 10 or less"
+   }
+  },
+  {
+   "input": {
+    "playerId": "p",
+    "game": "g",
+    "stars": 1,
+    "seq": 0
+   },
+   "result": {
+    "ok": false,
+    "message": "seq: seq must be a positive integer"
+   }
+  },
+  {
+   "input": {
+    "playerId": "p",
+    "game": "g",
+    "stars": 1,
+    "seq": -5
+   },
+   "result": {
+    "ok": false,
+    "message": "seq: seq must be a positive integer"
+   }
+  },
+  {
+   "input": {
+    "playerId": "p",
+    "game": "g",
+    "stars": 1,
+    "seq": 1.5
+   },
+   "result": {
+    "ok": false,
+    "message": "seq: seq must be an integer"
+   }
+  },
+  {
+   "input": {
+    "playerId": "p",
+    "game": "g",
+    "stars": 1,
+    "seq": 9007199254740992
+   },
+   "result": {
+    "ok": false,
+    "message": "seq: seq must be an integer"
+   }
+  },
+  {
+   "input": {
+    "playerId": "p",
+    "game": "g",
+    "stars": "1",
+    "seq": 1
+   },
+   "result": {
+    "ok": false,
+    "message": "stars: stars is required: an integer level from 0 to 10"
+   }
+  },
+  {
+   "input": {
+    "playerId": "",
+    "game": "g",
+    "stars": 1,
+    "seq": 1
+   },
+   "result": {
+    "ok": false,
+    "message": "playerId: playerId is required (the launch token sub)"
+   }
+  },
+  {
+   "input": {
+    "playerId": "p",
+    "game": "",
+    "stars": 1,
+    "seq": 1
+   },
+   "result": {
+    "ok": false,
+    "message": "game: game is required (a slug from your manifest)"
+   }
+  },
+  {
+   "input": {
+    "playerId": 1,
+    "game": "g",
+    "stars": 1,
+    "seq": 1
+   },
+   "result": {
+    "ok": false,
+    "message": "playerId: playerId is required (the launch token sub)"
+   }
+  },
+  {
+   "input": {
+    "playerId": "p",
+    "game": "g",
+    "stars": null,
+    "seq": 1
+   },
+   "result": {
+    "ok": false,
+    "message": "stars: stars is required: an integer level from 0 to 10"
+   }
+  }
+ ],
+ "starsQuery": [
+  {
+   "input": {
+    "game": ""
+   },
+   "result": {
+    "ok": false,
+    "message": "game: Too small: expected string to have >=1 characters"
+   }
+  },
+  {
+   "input": {
+    "game": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "result": {
+    "ok": false,
+    "message": "game: Too big: expected string to have <=40 characters"
+   }
+  },
+  {
+   "input": {
+    "game": [
+     "a",
+     "b"
+    ]
+   },
+   "result": {
+    "ok": false,
+    "message": "game: Invalid input: expected string, received array"
+   }
+  }
+ ],
+ "testLaunch": [
+  {
+   "input": {
+    "game": 3
+   },
+   "result": {
+    "ok": false,
+    "message": "game: Invalid input: expected string, received number"
+   }
+  },
+  {
+   "input": "x",
+   "result": {
+    "ok": false,
+    "message": "Invalid input: expected object, received string"
+   }
+  },
+  {
+   "input": [],
+   "result": {
+    "ok": false,
+    "message": "Invalid input: expected object, received array"
+   }
+  }
+ ],
+ "devToken": [
+  {
+   "input": {},
+   "result": {
+    "ok": false,
+    "message": "name: name is required"
+   }
+  },
+  {
+   "input": {
+    "name": ""
+   },
+   "result": {
+    "ok": false,
+    "message": "name: name must not be empty"
+   }
+  },
+  {
+   "input": {
+    "name": "   "
+   },
+   "result": {
+    "ok": false,
+    "message": "name: name must not be empty"
+   }
+  },
+  {
+   "input": {
+    "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "result": {
+    "ok": false,
+    "message": "name: name must be at most 60 characters"
+   }
+  },
+  {
+   "input": {
+    "name": 3
+   },
+   "result": {
+    "ok": false,
+    "message": "name: name is required"
+   }
+  }
+ ],
+ "gameOrder": [
+  {
+   "input": {},
+   "result": {
+    "ok": false,
+    "message": "order: order must be an array of game slugs"
+   }
+  },
+  {
+   "input": {
+    "order": "x"
+   },
+   "result": {
+    "ok": false,
+    "message": "order: order must be an array of game slugs"
+   }
+  },
+  {
+   "input": {
+    "order": [
+     "Bad Slug"
+    ]
+   },
+   "result": {
+    "ok": false,
+    "message": "order[0]: order: each entry must be a game slug"
+   }
+  },
+  {
+   "input": {
+    "order": [
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab",
+     "ab"
+    ]
+   },
+   "result": {
+    "ok": false,
+    "message": "order: order may hold at most 200 games"
+   }
+  },
+  {
+   "input": {
+    "order": [
+     3
+    ]
+   },
+   "result": {
+    "ok": false,
+    "message": "order[0]: Invalid input: expected string, received number"
+   }
+  }
+ ],
+ "meAppPatch": [
+  {
+   "input": {},
+   "result": {
+    "ok": false,
+    "message": "Send at least one of name, baseUrl, returnUrlPrefixes, repoUrl or status"
+   }
+  },
+  {
+   "input": {
+    "status": "x"
+   },
+   "result": {
+    "ok": false,
+    "message": "status: status must be 'active' or 'disabled'"
+   }
+  },
+  {
+   "input": {
+    "name": ""
+   },
+   "result": {
+    "ok": false,
+    "message": "name: name must not be empty"
+   }
+  },
+  {
+   "input": {
+    "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "result": {
+    "ok": false,
+    "message": "name: name must be at most 60 characters"
+   }
+  },
+  {
+   "input": {
+    "returnUrlPrefixes": []
+   },
+   "result": {
+    "ok": false,
+    "message": "returnUrlPrefixes: returnUrlPrefixes must list at least one URL (or be omitted)"
+   }
+  },
+  {
+   "input": {
+    "returnUrlPrefixes": [
+     "x",
+     "x",
+     "x",
+     "x",
+     "x",
+     "x",
+     "x",
+     "x",
+     "x",
+     "x",
+     "x",
+     "x",
+     "x",
+     "x",
+     "x",
+     "x",
+     "x",
+     "x",
+     "x",
+     "x",
+     "x"
+    ]
+   },
+   "result": {
+    "ok": false,
+    "message": "returnUrlPrefixes: returnUrlPrefixes may list at most 20 URLs"
+   }
+  },
+  {
+   "input": {
+    "repoUrl": 3
+   },
+   "result": {
+    "ok": false,
+    "message": "repoUrl: repoUrl must be an https URL or null"
+   }
+  },
+  {
+   "input": {
+    "repoUrl": "http://x.com"
+   },
+   "result": {
+    "ok": false,
+    "message": "repoUrl: repoUrl must be an https URL like https://github.com/me/my-game"
+   }
+  },
+  {
+   "input": {
+    "repoUrl": "https://u:p@x.com"
+   },
+   "result": {
+    "ok": false,
+    "message": "repoUrl: repoUrl must not contain a username or password"
+   }
+  },
+  {
+   "input": {
+    "repoUrl": "https://x.com/#a"
+   },
+   "result": {
+    "ok": false,
+    "message": "repoUrl: repoUrl must not contain a query string or #fragment"
+   }
+  },
+  {
+   "input": {
+    "baseUrl": 3
+   },
+   "result": {
+    "ok": false,
+    "message": "baseUrl: Invalid input: expected string, received number"
+   }
+  }
+ ],
+ "updateApp": [
+  {
+   "input": {
+    "name": ""
+   },
+   "result": {
+    "ok": false,
+    "message": "name: name must not be empty"
+   }
+  },
+  {
+   "input": {
+    "returnUrlPrefixes": []
+   },
+   "result": {
+    "ok": false,
+    "message": "returnUrlPrefixes: returnUrlPrefixes must list at least one URL (or be omitted)"
+   }
+  },
+  {
+   "input": {
+    "repoUrl": "ftp://x"
+   },
+   "result": {
+    "ok": false,
+    "message": "repoUrl: repoUrl must use http or https"
+   }
+  },
+  {
+   "input": {
+    "name": 3
+   },
+   "result": {
+    "ok": false,
+    "message": "name: Invalid input: expected string, received number"
+   }
+  },
+  {
+   "input": {
+    "baseUrl": null
+   },
+   "result": {
+    "ok": false,
+    "message": "baseUrl: Invalid input: expected string, received null"
+   }
+  }
+ ],
+ "adminUpdateApp": [
+  {
+   "input": {
+    "status": "nope"
+   },
+   "result": {
+    "ok": false,
+    "message": "status: Invalid option: expected one of \"active\"|\"disabled\""
+   }
+  }
+ ],
+ "registerApp": [
+  {
+   "input": {},
+   "result": {
+    "ok": false,
+    "message": "id: id is required"
+   }
+  },
+  {
+   "input": {
+    "id": "A"
+   },
+   "result": {
+    "ok": false,
+    "message": "id: id must match [a-z0-9-]{2,40} (lowercase letters, digits and dashes)"
+   }
+  },
+  {
+   "input": {
+    "id": "ab"
+   },
+   "result": {
+    "ok": false,
+    "message": "name: name is required"
+   }
+  },
+  {
+   "input": {
+    "id": "ab",
+    "name": ""
+   },
+   "result": {
+    "ok": false,
+    "message": "name: name must not be empty"
+   }
+  },
+  {
+   "input": {
+    "id": "ab",
+    "name": "x"
+   },
+   "result": {
+    "ok": false,
+    "message": "baseUrl: baseUrl is required"
+   }
+  },
+  {
+   "input": {
+    "id": "ab",
+    "name": "x",
+    "baseUrl": 3
+   },
+   "result": {
+    "ok": false,
+    "message": "baseUrl: baseUrl is required"
+   }
+  },
+  {
+   "input": {
+    "id": "ab",
+    "name": "x",
+    "baseUrl": "https://x.com",
+    "returnUrlPrefixes": []
+   },
+   "result": {
+    "ok": false,
+    "message": "returnUrlPrefixes: returnUrlPrefixes must list at least one URL (or be omitted)"
+   }
+  },
+  {
+   "input": {
+    "id": "ab",
+    "name": "x",
+    "baseUrl": "https://x.com",
+    "repoUrl": "nope"
+   },
+   "result": {
+    "ok": false,
+    "message": "repoUrl: repoUrl must be an absolute URL like https://github.com/me/my-game"
+   }
+  },
+  {
+   "input": {
+    "id": "ab",
+    "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "baseUrl": "https://x.com"
+   },
+   "result": {
+    "ok": false,
+    "message": "name: name must be at most 60 characters"
+   }
+  },
+  {
+   "input": {
+    "id": 3,
+    "name": "x",
+    "baseUrl": "x"
+   },
+   "result": {
+    "ok": false,
+    "message": "id: id is required"
+   }
+  }
+ ],
+ "pwReset": [
+  {
+   "input": {},
+   "result": {
+    "ok": false,
+    "message": "Invalid input"
+   }
+  },
+  {
+   "input": {
+    "email": "nope"
+   },
+   "result": {
+    "ok": false,
+    "message": "email: email must be an email address"
+   }
+  },
+  {
+   "input": {
+    "playerId": ""
+   },
+   "result": {
+    "ok": false,
+    "message": "playerId: Too small: expected string to have >=1 characters"
+   }
+  },
+  {
+   "input": {
+    "email": 3
+   },
+   "result": {
+    "ok": false,
+    "message": "Invalid input"
+   }
+  }
+ ],
+ "adminPlayers": [
+  {
+   "input": {
+    "limit": "0"
+   },
+   "result": {
+    "ok": false,
+    "message": "limit: Too small: expected number to be >=1"
+   }
+  },
+  {
+   "input": {
+    "limit": "101"
+   },
+   "result": {
+    "ok": false,
+    "message": "limit: Too big: expected number to be <=100"
+   }
+  },
+  {
+   "input": {
+    "limit": "abc"
+   },
+   "result": {
+    "ok": false,
+    "message": "limit: Invalid input: expected number, received NaN"
+   }
+  },
+  {
+   "input": {
+    "offset": "-1"
+   },
+   "result": {
+    "ok": false,
+    "message": "offset: Too small: expected number to be >=0"
+   }
+  },
+  {
+   "input": {
+    "q": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "result": {
+    "ok": false,
+    "message": "q: Too big: expected string to have <=100 characters"
+   }
+  },
+  {
+   "input": {
+    "limit": "1.5"
+   },
+   "result": {
+    "ok": false,
+    "message": "limit: Invalid input: expected int, received number"
+   }
+  },
+  {
+   "input": {
+    "limit": ""
+   },
+   "result": {
+    "ok": false,
+    "message": "limit: Too small: expected number to be >=1"
+   }
+  }
+ ],
+ "history": [
+  {
+   "input": {
+    "page": "0"
+   },
+   "result": {
+    "ok": false,
+    "message": "page: Too small: expected number to be >=1"
+   }
+  },
+  {
+   "input": {
+    "pageSize": "101"
+   },
+   "result": {
+    "ok": false,
+    "message": "pageSize: Too big: expected number to be <=100"
+   }
+  },
+  {
+   "input": {
+    "range": "x"
+   },
+   "result": {
+    "ok": false,
+    "message": "range: Invalid option: expected one of \"7d\"|\"30d\"|\"90d\"|\"all\""
+   }
+  },
+  {
+   "input": {
+    "dir": "x"
+   },
+   "result": {
+    "ok": false,
+    "message": "dir: Invalid option: expected one of \"in\"|\"out\""
+   }
+  },
+  {
+   "input": {
+    "kind": "x"
+   },
+   "result": {
+    "ok": false,
+    "message": "kind: Invalid option: expected one of \"welcome\"|\"daily\"|\"admin\"|\"spend\"|\"refund\"|\"bounty\""
+   }
+  },
+  {
+   "input": {
+    "game": "Bad"
+   },
+   "result": {
+    "ok": false,
+    "message": "game: game must be a game slug"
+   }
+  },
+  {
+   "input": {
+    "before": ""
+   },
+   "result": {
+    "ok": false,
+    "message": "before: Too small: expected string to have >=1 characters"
+   }
+  },
+  {
+   "input": {
+    "page": "x"
+   },
+   "result": {
+    "ok": false,
+    "message": "page: Invalid input: expected number, received NaN"
+   }
+  }
+ ],
+ "stats": [
+  {
+   "input": {
+    "range": "x"
+   },
+   "result": {
+    "ok": false,
+    "message": "range: Invalid option: expected one of \"7d\"|\"30d\"|\"90d\"|\"all\""
+   }
+  }
+ ],
+ "leaderboard": [
+  {
+   "input": {
+    "limit": "0"
+   },
+   "result": {
+    "ok": false,
+    "message": "limit: Too small: expected number to be >=1"
+   }
+  },
+  {
+   "input": {
+    "limit": "201"
+   },
+   "result": {
+    "ok": false,
+    "message": "limit: Too big: expected number to be <=200"
+   }
+  },
+  {
+   "input": {
+    "offset": "-1"
+   },
+   "result": {
+    "ok": false,
+    "message": "offset: Too small: expected number to be >=0"
+   }
+  },
+  {
+   "input": {
+    "limit": "x"
+   },
+   "result": {
+    "ok": false,
+    "message": "limit: Invalid input: expected number, received NaN"
+   }
+  }
+ ],
+ "feed": [
+  {
+   "input": {
+    "before": "yesterday"
+   },
+   "result": {
+    "ok": false,
+    "message": "before: Invalid ISO datetime"
+   }
+  },
+  {
+   "input": {
+    "before": "2026-11-21"
+   },
+   "result": {
+    "ok": false,
+    "message": "before: Invalid ISO datetime"
+   }
+  },
+  {
+   "input": {
+    "before": "2026-11-21T10:00:00"
+   },
+   "result": {
+    "ok": false,
+    "message": "before: Invalid ISO datetime"
+   }
+  },
+  {
+   "input": {
+    "before": "2026-11-21T10:00:00Z"
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "before": "2026-11-21T10:00:00Z"
+    }
+   }
+  },
+  {
+   "input": {
+    "before": "2026-11-21T10:00:00.123+01:00"
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "before": "2026-11-21T10:00:00.123+01:00"
+    }
+   }
+  }
+ ],
+ "search": [
+  {
+   "input": {
+    "q": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "result": {
+    "ok": false,
+    "message": "q: Too big: expected string to have <=60 characters"
+   }
+  }
+ ],
+ "adminSetAdmin": [
+  {
+   "input": {},
+   "result": {
+    "ok": false,
+    "message": "admin: Invalid input: expected boolean, received undefined"
+   }
+  },
+  {
+   "input": {
+    "admin": "yes"
+   },
+   "result": {
+    "ok": false,
+    "message": "admin: Invalid input: expected boolean, received string"
+   }
+  }
+ ],
+ "ownedGame": [
+  {
+   "input": {},
+   "result": {
+    "ok": false,
+    "message": "Send at least one field to update"
+   }
+  },
+  {
+   "input": {
+    "name": ""
+   },
+   "result": {
+    "ok": false,
+    "message": "name: name must not be empty"
+   }
+  },
+  {
+   "input": {
+    "visibility": "x"
+   },
+   "result": {
+    "ok": false,
+    "message": "visibility: visibility must be 'draft' or 'public'"
+   }
+  },
+  {
+   "input": {
+    "accent": "red"
+   },
+   "result": {
+    "ok": false,
+    "message": "accent: accent must be a hex colour like #e0a100"
+   }
+  },
+  {
+   "input": {
+    "accent": ""
+   },
+   "result": {
+    "ok": true,
+    "data": {
+     "accent": null
+    }
+   }
+  },
+  {
+   "input": {
+    "icon": "lucide:nope"
+   },
+   "result": {
+    "ok": false,
+    "message": "icon: icon lucide:nope is not available; use one of lucide:anchor, lucide:atom, lucide:axe, lucide:bike, lucide:biohazard, lucide:bird, lucide:blocks, lucide:bomb, lucide:bot, lucide:brain, lucide:bug, lucide:building, lucide:car, lucide:castle, lucide:cat, lucide:cherry, lucide:circle-dot, lucide:club, lucide:coins, lucide:compass, lucide:cpu, lucide:crosshair, lucide:crown, lucide:diamond, lucide:dices, lucide:dog, lucide:drum, lucide:egg, lucide:factory, lucide:feather, lucide:fish, lucide:flag, lucide:flame, lucide:footprints, lucide:gamepad, lucide:gamepad-2, lucide:gem, lucide:ghost, lucide:grid-3x3, lucide:guitar, lucide:hammer, lucide:heart, lucide:hourglass, lucide:joystick, lucide:key, lucide:leaf, lucide:lock, lucide:map, lucide:moon, lucide:mountain, lucide:music, lucide:orbit, lucide:palette, lucide:pickaxe, lucide:pizza, lucide:plane, lucide:puzzle, lucide:rabbit, lucide:rocket, lucide:satellite, lucide:shapes, lucide:shell, lucide:shield, lucide:ship, lucide:skull, lucide:snowflake, lucide:spade, lucide:sparkles, lucide:sprout, lucide:star, lucide:sun, lucide:sword, lucide:swords, lucide:target, lucide:tent, lucide:timer, lucide:tree-pine, lucide:trophy, lucide:turtle, lucide:wand, lucide:zap, an image URL or inline SVG"
+   }
+  },
+  {
+   "input": {
+    "icon": "http://x.com/a.png"
+   },
+   "result": {
+    "ok": false,
+    "message": "icon: icon must be an https URL (http is only allowed for localhost) (or a lucide icon name like lucide:dices, or inline SVG)"
+   }
+  },
+  {
+   "input": {
+    "icon": "<svg></svg>"
+   },
+   "result": {
+    "ok": false,
+    "message": "icon: an SVG icon must be an <svg> element with xmlns=\"http://www.w3.org/2000/svg\""
+   }
+  },
+  {
+   "input": {
+    "cover": "nope"
+   },
+   "result": {
+    "ok": false,
+    "message": "cover: cover must be an absolute URL like https://mygame.example.com"
+   }
+  },
+  {
+   "input": {
+    "playPath": "x"
+   },
+   "result": {
+    "ok": false,
+    "message": "playPath: playPath must start with / (it is appended to the app baseUrl)"
+   }
+  },
+  {
+   "input": {
+    "playPath": "/a#b"
+   },
+   "result": {
+    "ok": false,
+    "message": "playPath: playPath must not contain #, spaces or backslashes"
+   }
+  },
+  {
+   "input": {
+    "tagline": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "result": {
+    "ok": false,
+    "message": "tagline: tagline must be at most 120 characters"
+   }
+  },
+  {
+   "input": {
+    "description": 3
+   },
+   "result": {
+    "ok": false,
+    "message": "description: Invalid input: expected string, received number"
+   }
+  }
+ ],
+ "manifest": [
+  {
+   "input": {},
+   "result": {
+    "ok": false,
+    "message": "games: games must be an array"
+   }
+  },
+  {
+   "input": {
+    "games": "x"
+   },
+   "result": {
+    "ok": false,
+    "message": "games: games must be an array"
+   }
+  },
+  {
+   "input": {
+    "games": [
+     {}
+    ]
+   },
+   "result": {
+    "ok": false,
+    "message": "games[0].slug: slug is required"
+   }
+  },
+  {
+   "input": {
+    "games": [
+     {
+      "slug": "Bad"
+     }
+    ]
+   },
+   "result": {
+    "ok": false,
+    "message": "games[0].slug: slug must match [a-z0-9-]{2,40}"
+   }
+  },
+  {
+   "input": {
+    "games": [
+     {
+      "slug": "daily",
+      "name": "x"
+     }
+    ]
+   },
+   "result": {
+    "ok": false,
+    "message": "games[0].slug: slug is reserved by the hub (admin, daily, welcome): choose another"
+   }
+  },
+  {
+   "input": {
+    "games": [
+     {
+      "slug": "ab"
+     }
+    ]
+   },
+   "result": {
+    "ok": false,
+    "message": "games[0].name: name is required"
+   }
+  },
+  {
+   "input": {
+    "games": [
+     {
+      "slug": "ab",
+      "name": " "
+     }
+    ]
+   },
+   "result": {
+    "ok": false,
+    "message": "games[0].name: name must not be empty"
+   }
+  },
+  {
+   "input": {
+    "games": [
+     {
+      "slug": "ab",
+      "name": "x",
+      "playPath": "x"
+     }
+    ]
+   },
+   "result": {
+    "ok": false,
+    "message": "games[0].playPath: playPath must start with / (it is appended to the app baseUrl)"
+   }
+  },
+  {
+   "input": {
+    "games": [
+     {
+      "slug": "ab",
+      "name": "x",
+      "playPath": "/a b"
+     }
+    ]
+   },
+   "result": {
+    "ok": false,
+    "message": "games[0].playPath: playPath must not contain #, spaces or backslashes"
+   }
+  },
+  {
+   "input": {
+    "games": [
+     {
+      "slug": "ab",
+      "name": "x",
+      "icon": "lucide:zzz"
+     }
+    ]
+   },
+   "result": {
+    "ok": false,
+    "message": "games[0].icon: icon lucide:zzz is not available; use one of lucide:anchor, lucide:atom, lucide:axe, lucide:bike, lucide:biohazard, lucide:bird, lucide:blocks, lucide:bomb, lucide:bot, lucide:brain, lucide:bug, lucide:building, lucide:car, lucide:castle, lucide:cat, lucide:cherry, lucide:circle-dot, lucide:club, lucide:coins, lucide:compass, lucide:cpu, lucide:crosshair, lucide:crown, lucide:diamond, lucide:dices, lucide:dog, lucide:drum, lucide:egg, lucide:factory, lucide:feather, lucide:fish, lucide:flag, lucide:flame, lucide:footprints, lucide:gamepad, lucide:gamepad-2, lucide:gem, lucide:ghost, lucide:grid-3x3, lucide:guitar, lucide:hammer, lucide:heart, lucide:hourglass, lucide:joystick, lucide:key, lucide:leaf, lucide:lock, lucide:map, lucide:moon, lucide:mountain, lucide:music, lucide:orbit, lucide:palette, lucide:pickaxe, lucide:pizza, lucide:plane, lucide:puzzle, lucide:rabbit, lucide:rocket, lucide:satellite, lucide:shapes, lucide:shell, lucide:shield, lucide:ship, lucide:skull, lucide:snowflake, lucide:spade, lucide:sparkles, lucide:sprout, lucide:star, lucide:sun, lucide:sword, lucide:swords, lucide:target, lucide:tent, lucide:timer, lucide:tree-pine, lucide:trophy, lucide:turtle, lucide:wand, lucide:zap, an image URL or inline SVG"
+   }
+  },
+  {
+   "input": {
+    "games": [
+     {
+      "slug": "ab",
+      "name": "x",
+      "icon": "http://evil.com/a.png"
+     }
+    ]
+   },
+   "result": {
+    "ok": false,
+    "message": "games[0].icon: icon must be an https URL (http is only allowed for localhost) (or a lucide icon name like lucide:dices, or inline SVG)"
+   }
+  },
+  {
+   "input": {
+    "games": [
+     {
+      "slug": "ab",
+      "name": "x",
+      "icon": "<svg><script>1</script></svg>"
+     }
+    ]
+   },
+   "result": {
+    "ok": false,
+    "message": "games[0].icon: an SVG icon must be an <svg> element with xmlns=\"http://www.w3.org/2000/svg\""
+   }
+  },
+  {
+   "input": {
+    "games": [
+     {
+      "slug": "ab",
+      "name": "x",
+      "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" onload=\"x\"></svg>"
+     }
+    ]
+   },
+   "result": {
+    "ok": false,
+    "message": "games[0].icon: an SVG icon must not contain scripts, event handlers or foreignObject"
+   }
+  },
+  {
+   "input": {
+    "games": [
+     {
+      "slug": "ab",
+      "name": "x",
+      "cover": "lucide:dices"
+     }
+    ]
+   },
+   "result": {
+    "ok": false,
+    "message": "games[0].cover: cover must use http or https"
+   }
+  },
+  {
+   "input": {
+    "games": [
+     {
+      "slug": "ab",
+      "name": "x",
+      "accent": "#fff"
+     }
+    ]
+   },
+   "result": {
+    "ok": false,
+    "message": "games[0].accent: accent must be a hex colour like #e0a100"
+   }
+  },
+  {
+   "input": {
+    "games": [
+     {
+      "slug": "ab",
+      "name": "x",
+      "visibility": "secret"
+     }
+    ]
+   },
+   "result": {
+    "ok": false,
+    "message": "games[0].visibility: visibility must be 'draft' or 'public'"
+   }
+  },
+  {
+   "input": {
+    "games": [
+     {
+      "slug": "ab",
+      "name": "x",
+      "stars": [
+       {
+        "key": "a",
+        "name": "a"
+       },
+       {
+        "key": "a",
+        "name": "a"
+       },
+       {
+        "key": "a",
+        "name": "a"
+       },
+       {
+        "key": "a",
+        "name": "a"
+       },
+       {
+        "key": "a",
+        "name": "a"
+       },
+       {
+        "key": "a",
+        "name": "a"
+       },
+       {
+        "key": "a",
+        "name": "a"
+       },
+       {
+        "key": "a",
+        "name": "a"
+       },
+       {
+        "key": "a",
+        "name": "a"
+       },
+       {
+        "key": "a",
+        "name": "a"
+       },
+       {
+        "key": "a",
+        "name": "a"
+       }
+      ]
+     }
+    ]
+   },
+   "result": {
+    "ok": false,
+    "message": "games[0].stars: a game declares at most 10 stars (levels 1-10)"
+   }
+  },
+  {
+   "input": {
+    "games": [
+     {
+      "slug": "ab",
+      "name": "x",
+      "stars": [
+       {
+        "key": "A",
+        "name": "a"
+       }
+      ]
+     }
+    ]
+   },
+   "result": {
+    "ok": false,
+    "message": "games[0].stars[0].key: key must match [a-z0-9-]{1,40}"
+   }
+  },
+  {
+   "input": {
+    "games": [
+     {
+      "slug": "ab",
+      "name": "x",
+      "stars": [
+       {
+        "key": "a"
+       }
+      ]
+     }
+    ]
+   },
+   "result": {
+    "ok": false,
+    "message": "games[0].stars[0].name: name is required"
+   }
+  },
+  {
+   "input": {
+    "games": [
+     {
+      "slug": "ab",
+      "name": "x",
+      "stars": [
+       {
+        "key": "a",
+        "name": "a"
+       },
+       {
+        "key": "a",
+        "name": "b"
+       }
+      ]
+     }
+    ]
+   },
+   "result": {
+    "ok": false,
+    "message": "games[0].stars: duplicate star key a: every star key must be unique within the game"
+   }
+  },
+  {
+   "input": {
+    "games": [
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "y"
+     }
+    ]
+   },
+   "result": {
+    "ok": false,
+    "message": "games: duplicate slug ab: list each game once"
+   }
+  },
+  {
+   "input": {
+    "repoUrl": "http://x.com",
+    "games": []
+   },
+   "result": {
+    "ok": false,
+    "message": "repoUrl: repoUrl must be an https URL like https://github.com/me/my-game"
+   }
+  },
+  {
+   "input": {
+    "games": [
+     {
+      "slug": "ab",
+      "name": "x",
+      "tagline": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     }
+    ]
+   },
+   "result": {
+    "ok": false,
+    "message": "games[0].tagline: tagline must be at most 120 characters"
+   }
+  },
+  {
+   "input": {
+    "games": [
+     {
+      "slug": "ab",
+      "name": "x",
+      "stars": [
+       {
+        "key": "a",
+        "name": "a",
+        "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+       }
+      ]
+     }
+    ]
+   },
+   "result": {
+    "ok": false,
+    "message": "games[0].stars[0].description: description must be at most 300 characters"
+   }
+  },
+  {
+   "input": {
+    "games": [
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     },
+     {
+      "slug": "ab",
+      "name": "x"
+     }
+    ]
+   },
+   "result": {
+    "ok": false,
+    "message": "games: a manifest lists at most 100 games"
+   }
+  },
+  {
+   "input": {
+    "games": [
+     {
+      "slug": "ab",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     }
+    ]
+   },
+   "result": {
+    "ok": false,
+    "message": "games[0].name: name must be at most 60 characters"
+   }
+  },
+  {
+   "input": {
+    "games": [
+     {
+      "slug": "ab",
+      "name": "x",
+      "description": 5
+     }
+    ]
+   },
+   "result": {
+    "ok": false,
+    "message": "games[0].description: Invalid input: expected string, received number"
+   }
+  },
+  {
+   "input": {
+    "games": [
+     {
+      "slug": "ab",
+      "name": "x",
+      "playPath": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     }
+    ]
+   },
+   "result": {
+    "ok": false,
+    "message": "games[0].playPath: playPath must be at most 500 characters"
+   }
+  }
+ ]
+}
