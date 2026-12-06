@@ -1,8 +1,8 @@
 # Front-end handoff
 
 The backend, auth, data layer and a minimal UI are in place. This file lists what to build on. Every
-response type below is exported from `shared/types/api.ts` (import from `#shared/types/api`); the economy
-constants and title helpers are in `shared/economy.ts`. Look and feel: `docs/design.md`. The app side of the
+response type below is exported from `resources/js/shared/types/api.ts` (import from `#shared/types/api`); the economy
+constants and title helpers are in `resources/js/shared/economy.ts`. Look and feel: `docs/design.md`. The app side of the
 platform is in `docs/platform-contract.md`.
 
 ## Ground rules
@@ -12,7 +12,7 @@ platform is in `docs/platform-contract.md`.
   star chip. Numbers use the `tabular` utility (JetBrains Mono, tabular-nums).
 - When a response carries the new balance, call `useMe().setGems(n)` instead of refetching.
 - Keep page logic in composables; pages stay presentational.
-- `bun run typecheck` and `bun run test` must pass.
+- `npm run types:check` and `npm test` must pass (and `go test ./...` for server changes).
 
 ## The model in one paragraph
 
@@ -22,11 +22,14 @@ sum of current levels in games that **count** (public, verified app, not retired
 can drop. Games of **unverified** apps are listed and playable only for their owner (and admins) until an admin verifies the app. **Drafts** are only
 visible to their owner and admins. A game is "offline?" when its app hasn't called the hub for 24 h.
 
-## Composables (`app/composables/`, auto-imported)
+## Composables (`resources/js/composables/`, auto-imported)
+
+Pages are Inertia pages (`resources/js/pages/`). Each gets its first paint as the `preload` prop, keyed like
+`useResource`'s cache, then refreshes from the session API.
 
 | Composable | Gives you |
 |---|---|
-| `useMe()` | `me: Ref<Me \| null>`, `loaded`, `loggedIn`, `isAdmin`, `refresh()`, `setGems(n)`, `patch(changes)`, `clear()`. Loaded once per page load by `plugins/me.ts`. |
+| `useMe()` | `me: Ref<Me \| null>`, `loaded`, `loggedIn`, `isAdmin`, `refresh()`, `setGems(n)`, `patch(changes)`, `clear()`. Seeded from the `me` shared prop on every Inertia visit. |
 | `useClaim()` | `claim()`, `pending`, `canClaim`, `claimableGems`, `pile` (`{ days, gems, cap, fullInDays }` for "x / 100 ready, full in N days"), `lastClaimed` (drive the gem-flight moment from it). Toasts on failure. |
 | `useAuthActions()` | `signIn`, `signUp`, `signInWithDiscord`, `signOut`, `pending`, `error`, `redirectTarget` (honours `?redirect=`; `/connect` gets a full navigation). |
 | `useHubConfig()` | `GET /api/config` → `{ discord }`. |
@@ -36,14 +39,14 @@ visible to their owner and admins. A game is "offline?" when its app hasn't call
 | `useDeveloperGuide()` | `markdown` (the text of `/developers.md`), `copy()`, `copied`. |
 | `usePnxBridge(iframeRef, appOrigin, { onStar, onRelaunch })` | The iframe postMessage bridge (contract §1), origin- and source-checked: `wallet` sets gems, `star { game, stars }` refetches `useMe` and sets `lastStar` (`{ game, stars, at }`), `title` sets `gameTitle`, `relaunch` calls `onRelaunch` at most once per 30 s. `sendHello()` on iframe `load`. |
 | `useGameLaunch(slug)` | Client-only `GET /api/play/:slug/launch`: `launch` (`{ url, directUrl, app, game }`), `error`, `pending`, `reload()`. |
-| `useGames()`, `useGame(slug)`, `useLeaderboard(limit, offset)`, `usePlayerProfile(id)`, `useFeed()`, `useGemStats(range)` | `useAsyncData` wrappers over the read endpoints below. |
+| `useGames()`, `useGame(slug)`, `useLeaderboard(limit, offset)`, `usePlayerProfile(id)`, `useFeed()`, `useGemStats(range)` | `useResource` wrappers over the read endpoints below (seeded from `preload`). |
 | `useGemLedger(filter)` | The gem ledger for `{ range, dir, source }`: `items`, `total`, `hasMore`, `loadMore()` (continues with `before`). |
 | `useGameSort(data)` | `/games` sorting: `sort` (`?sort=`, remembered per browser), `options`, `games` (sorted), "My order" editing (`editing`, `toggleEditing`, `move(slug, toSlug)`, `reset()`; saves debounced to `PUT /api/me/game-order`). |
 | `useAdminApps()` | `apps`, `create`, `rotateKey`, `update`, `verify(id)`, `resetLink(email)`, `revealedKey`, `busy`. |
 
-Utils (`app/utils/`, auto-imported): `apiFetch<T>(url, opts)` (SSR-safe), `apiErrorMessage(e, fallback)`,
+Utils (`resources/js/utils/`, auto-imported): `apiFetch<T>(url, opts)`, `apiErrorMessage(e, fallback)`,
 `apiErrorStatus(e)`, `formatNumber(value, compact)`, `timeAgo(iso)`, `safeRedirect(raw)`, `authClient`.
-Route middleware: `auth`, `guest`, `admin`.
+Page guards are server-side route middleware (`access.Players`, `access.Guests`, `access.Admins` in `routes/web.go`).
 
 ## Session API (cookie auth)
 
@@ -76,20 +79,19 @@ game's maker is `GameSummary.app.owner` (a full `PlayerRef`).
 | `PATCH /api/admin/apps/:id` | admin | `{ name?, baseUrl?, returnUrlPrefixes?, repoUrl? (null clears), status? }` → `{ app }` |
 | `POST /api/admin/apps/:id/verify` | admin | `{ app, paid: { players, gems } }` |
 | `POST /api/admin/password-reset` | admin | `{ email }` → `{ url, expiresInMinutes }` (one-time link to `/reset-password`) |
-| `/api/auth/**` | | better-auth (use `authClient`) |
+| `/api/auth/**` | | better-auth's endpoints, served by the Go hub (use `authClient`) |
 
 Outside `/api`: `/connect`, `/.well-known/jwks.json`, `/healthz`, `/developers.md`, `/llms.txt`,
 `/developers/hello-game/<file>`, and the machine API under `/api/v1` (see `/api/v1/openapi.json`).
 
 ## Components
 
-- shadcn-vue in `app/components/ui`, auto-registered without prefix (`<Button>`, `<Card>`, …): button
+- shadcn-vue in `resources/js/components/ui`, auto-registered without prefix (`<Button>`, `<Card>`, …): button
   (extra variants `chunky` and `gem` with the press shadow), card, input, label, dialog, dropdown-menu,
   avatar, badge, tooltip, tabs, table, skeleton, sonner, separator, sheet, scroll-area, slider, progress. Add more with
-  `bunx --bun shadcn-vue@latest add <name>`; it writes to `./components/ui` at the repo root, so move the
-  folder into `app/components/ui` and replace the `"cn"` import with `"@/lib/utils"` and `"@lucide/vue"`
-  with `"lucide-vue-next"` (then `bun remove cn @lucide/vue` if it added them).
-- `app/components/pnx/` (used as `<PnxGemChip>` etc.), deliberately plain: `GemGlyph`, `StarGlyph`,
+  `npx shadcn-vue@latest add <name>` (`components.json` points it at `resources/js/components/ui`); replace
+  `"@lucide/vue"` with `"lucide-vue-next"` if it adds that import.
+- `resources/js/components/pnx/` (used as `<PnxGemChip>` etc.), deliberately plain: `GemGlyph`, `StarGlyph`,
   `GemChip` (`amount`, `compact`), `StarChip` (`count`), `PlayerAvatar` (`name`, `image`, `emblem`, `prestige`:
   the one avatar; emblem, else image, else initial, with the rotating tier ring when `prestige > 0`),
   `PrestigeBadge` (`prestige`, `size`: the roman numeral next to a name, tier name in a tooltip),
@@ -97,7 +99,7 @@ Outside `/api`: `/connect`, `/.well-known/jwks.json`, `/healthz`, `/developers.m
   the current level, outlined up to the best, names in tooltips), `AppHeader`.
 - Tailwind tokens: `bg-gem`, `text-gem`, `bg-star`, `text-star`, `text-star-foreground`, `bg-coin`,
   `bg-success`, plus the shadcn set; fonts `font-display`, `font-sans`, `font-mono`; utility `tabular`.
-- Layouts: `default` (header + centred main), `bare` (full screen, used by `/play/:slug`).
+- Layouts: `DefaultLayout` (header + centred main, the default), `BareLayout` (full screen, used by `/play/:slug` through `defineOptions({ layout: BareLayout })`).
 
 ## Pages
 

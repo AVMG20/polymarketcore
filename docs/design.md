@@ -7,13 +7,13 @@ Both light and dark mode, dark is the default for game pages, light and dark bot
 
 ## Stack
 
-- Tailwind CSS v4 (`@tailwindcss/vite`), **shadcn-vue** via `shadcn-nuxt` (components copied into
-  `app/components/ui`), `lucide-vue-next` icons, `@vueuse/core`, self-hosted `@fontsource/*` fonts (no build-time downloads), `@nuxtjs/color-mode`
-  (`classSuffix: ''`, `.dark` class).
+- Tailwind CSS v4 (`@tailwindcss/vite`), **shadcn-vue** (components copied into
+  `resources/js/components/ui` in the hub), `lucide-vue-next` icons, `@vueuse/core`, self-hosted `@fontsource/*` fonts (no build-time downloads), a
+  `.dark` class on `<html>` (the hub's `useColorMode`, dark by default).
 - Toasts: shadcn-vue **Sonner** (`vue-sonner`). **Import its stylesheet**, it is the step everyone
-  forgets: `import 'vue-sonner/style.css'` in `app/assets/css/main.css` via `@import "vue-sonner/style.css";`
-  or in the plugin/app that mounts `<Toaster />`. Mount `<Toaster rich-colors position="top-center" />` once
-  in `app.vue`. Toasts are for errors and failures only; never success toasts.
+  forgets: `@import "vue-sonner/style.css";` in the main stylesheet (the hub's `resources/css/app.css`)
+  or in the component that mounts `<Toaster />`. Mount `<Toaster rich-colors position="top-center" />` once
+  (the hub's `AppShell.vue`). Toasts are for errors and failures only; never success toasts.
 
 ## Type
 
