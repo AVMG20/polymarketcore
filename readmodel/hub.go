@@ -608,17 +608,17 @@ func Feed(ctx context.Context, f FeedFilter) ([]FeedEvent, error) {
 
 // StarTrack is a player's level in one game on their profile.
 type StarTrack struct {
-	Game      string      `json:"game"`
-	Name      string      `json:"name"`
-	Icon      *string     `json:"icon"`
-	Accent    *string     `json:"accent"`
-	Counts    bool        `json:"counts"`
-	Verified  bool        `json:"verified"`
-	Retired   bool        `json:"retired"`
-	Stars     int         `json:"stars"`
-	Best      int         `json:"best"`
-	MaxStars  int         `json:"maxStars"`
-	UpdatedAt jsjson.Time `json:"updatedAt"`
+	Game      string       `json:"game"`
+	Name      string       `json:"name"`
+	Icon      *string      `json:"icon"`
+	Accent    *string      `json:"accent"`
+	Counts    bool         `json:"counts"`
+	Verified  bool         `json:"verified"`
+	Retired   bool         `json:"retired"`
+	Stars     int          `json:"stars"`
+	Best      int          `json:"best"`
+	MaxStars  int          `json:"maxStars"`
+	UpdatedAt jsjson.Time  `json:"updatedAt"`
 	Levels    []TrackLevel `json:"levels"`
 }
 

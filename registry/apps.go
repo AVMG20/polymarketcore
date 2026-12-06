@@ -59,19 +59,19 @@ type Owner struct {
 
 // AppInfo is a registered app as its owner and admins see it (contract §2a App).
 type AppInfo struct {
-	ID                string        `json:"id"`
-	Name              string        `json:"name"`
-	BaseURL           string        `json:"baseUrl"`
-	ReturnURLPrefixes []string      `json:"returnUrlPrefixes"`
-	RepoURL           *string       `json:"repoUrl"`
-	Status            string        `json:"status"`
-	DisabledByAdmin   bool          `json:"disabledByAdmin"`
-	Verified          bool          `json:"verified"`
-	VerifiedAt        *jsjson.Time  `json:"verifiedAt"`
-	Owner             *Owner        `json:"owner"`
-	CreatedAt         jsjson.Time   `json:"createdAt"`
-	Games             int           `json:"games"`
-	LastSeenAt        *jsjson.Time  `json:"lastSeenAt"`
+	ID                string       `json:"id"`
+	Name              string       `json:"name"`
+	BaseURL           string       `json:"baseUrl"`
+	ReturnURLPrefixes []string     `json:"returnUrlPrefixes"`
+	RepoURL           *string      `json:"repoUrl"`
+	Status            string       `json:"status"`
+	DisabledByAdmin   bool         `json:"disabledByAdmin"`
+	Verified          bool         `json:"verified"`
+	VerifiedAt        *jsjson.Time `json:"verifiedAt"`
+	Owner             *Owner       `json:"owner"`
+	CreatedAt         jsjson.Time  `json:"createdAt"`
+	Games             int          `json:"games"`
+	LastSeenAt        *jsjson.Time `json:"lastSeenAt"`
 }
 
 // AvatarURL is the player's avatar for other apps; set by the emblem package

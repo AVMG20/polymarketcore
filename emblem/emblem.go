@@ -20,12 +20,12 @@ import (
 )
 
 const (
-	Version              = 1
-	MaxElements          = 150
-	HistoryLimit         = 30
-	MaxPointsPerStroke   = 120
-	MaxSerializedLength  = 30_000
-	DefaultBackground    = "#312e81"
+	Version             = 1
+	MaxElements         = 150
+	HistoryLimit        = 30
+	MaxPointsPerStroke  = 120
+	MaxSerializedLength = 30_000
+	DefaultBackground   = "#312e81"
 )
 
 var Shapes = []string{"circle", "square", "triangle", "star"}

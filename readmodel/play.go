@@ -16,9 +16,9 @@ const (
 	// ActivityDays is how many days a game's activity chart shows.
 	ActivityDays = 30
 	// Hot games: the top few by play time over the last day, above both floors.
-	HotGames_      = 3
-	HotMinSeconds  = 30 * 60
-	HotMinPlayers  = 3
+	HotGames_     = 3
+	HotMinSeconds = 30 * 60
+	HotMinPlayers = 3
 )
 
 // WeekPlaySeconds is seconds played per game over the last 7 days (the popular sort).

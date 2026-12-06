@@ -56,9 +56,9 @@ type Discord struct {
 
 // Sentry configures error reporting to Rustrak (Sentry-compatible).
 type Sentry struct {
-	DSN               string
-	Environment       string
-	TracesSampleRate  float64
+	DSN              string
+	Environment      string
+	TracesSampleRate float64
 }
 
 func New(env *config.Env, app *laravel.App) Services {

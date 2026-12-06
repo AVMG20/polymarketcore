@@ -159,8 +159,8 @@ func ResetLink(r *web.Request) *web.Response {
 	}
 
 	return web.JSON(struct {
-		URL               string `json:"url"`
-		ExpiresInMinutes  int    `json:"expiresInMinutes"`
+		URL              string `json:"url"`
+		ExpiresInMinutes int    `json:"expiresInMinutes"`
 	}{link, int(accounts.ResetTTL.Minutes())})
 }
 

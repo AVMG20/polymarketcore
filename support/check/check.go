@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"net/url"
 	"regexp"
 	"slices"
 	"strconv"
@@ -25,16 +26,47 @@ import (
 // MaxSafeInteger is JavaScript's Number.MAX_SAFE_INTEGER.
 const MaxSafeInteger = 9007199254740991
 
-// Body decodes a request body the way h3's readBody did: an empty body (or
-// null) is {}, and text that isn't JSON stays a string.
-func Body(raw []byte) any {
+// Body decodes a request body the way h3's readBody did, by content type:
+// exactly application/json must be valid JSON (anything else reads as
+// missing, which the hub's validation took as {}); form bodies become
+// objects of strings; text/* stays text; any other type is JSON when it
+// parses and text when it doesn't. An empty body (or null) is {}.
+func Body(raw []byte, contentType string) any {
 	text := strings.TrimSpace(string(raw))
 	if text == "" {
 		return map[string]any{}
 	}
+	switch {
+	case contentType == "application/json":
+		var v any
+		if err := json.Unmarshal([]byte(text), &v); err != nil || v == nil {
+			return map[string]any{}
+		}
+
+		return v
+	case strings.HasPrefix(contentType, "application/x-www-form-urlencoded"):
+		values, _ := url.ParseQuery(string(raw))
+		out := map[string]any{}
+		for key, list := range values {
+			if len(list) == 1 {
+				out[key] = list[0]
+
+				continue
+			}
+			items := make([]any, len(list))
+			for i, item := range list {
+				items[i] = item
+			}
+			out[key] = items
+		}
+
+		return out
+	case strings.HasPrefix(contentType, "text/"):
+		return string(raw)
+	}
 	var v any
 	if err := json.Unmarshal([]byte(text), &v); err != nil {
-		return text
+		return string(raw)
 	}
 	if v == nil {
 		return map[string]any{}

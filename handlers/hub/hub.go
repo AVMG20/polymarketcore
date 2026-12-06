@@ -246,7 +246,7 @@ func Connect(r *web.Request) *web.Response {
 	if u == nil {
 		back := "/connect?app=" + encodeURIComponent(app.ID) + "&return=" + encodeURIComponent(returnURL)
 
-		return web.Redirect("/login?redirect=" + encodeURIComponent(back)).WithStatus(http.StatusFound)
+		return sendRedirect("/login?redirect=" + encodeURIComponent(back))
 	}
 	s := services.From(r)
 	token, err := s.Keys.For(r, u.ID, app.ID, s.HubURL(nil))
@@ -254,5 +254,12 @@ func Connect(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return web.Redirect(returnURL+"#pnx="+token).WithStatus(http.StatusFound).WithHeader("Cache-Control", "no-store")
+	return sendRedirect(returnURL+"#pnx="+token).WithHeader("Cache-Control", "no-store")
+}
+
+// sendRedirect is h3's sendRedirect: a 302 with a meta-refresh page as its body.
+func sendRedirect(location string) *web.Response {
+	page := `<!DOCTYPE html><html><head><meta http-equiv="refresh" content="0; url=` + strings.ReplaceAll(location, `"`, "%22") + `"></head></html>`
+
+	return web.HTML(page).WithStatus(http.StatusFound).WithHeader("Content-Type", "text/html").WithHeader("Location", location)
 }

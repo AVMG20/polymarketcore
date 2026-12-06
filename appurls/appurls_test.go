@@ -32,8 +32,14 @@ func TestURLRulesMatchTheNuxtHub(t *testing.T) {
 				Error             string   `json:"error"`
 			} `json:"dev"`
 		} `json:"appUrls"`
-		Repo      []struct{ Input string; Result check } `json:"repo"`
-		Image     []struct{ Input string; Result check } `json:"image"`
+		Repo []struct {
+			Input  string
+			Result check
+		} `json:"repo"`
+		Image []struct {
+			Input  string
+			Result check
+		} `json:"image"`
 		ReturnURL []struct {
 			Raw      string   `json:"raw"`
 			Prefixes []string `json:"prefixes"`

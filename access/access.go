@@ -72,7 +72,7 @@ func Viewer(r *web.Request) *readmodel.Viewer {
 func Body(r *web.Request) any {
 	raw, _ := io.ReadAll(io.LimitReader(r.Body, 2<<20))
 
-	return check.Body(raw)
+	return check.Body(raw, r.Header.Get("Content-Type"))
 }
 
 // Query is the query string as zod saw it.

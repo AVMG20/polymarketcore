@@ -51,6 +51,7 @@ func Options() laravel.Options {
 			m.Proxies = []string{"*"}
 			// /healthz answers before the host check, so the container's own check passes.
 			m.Global.Prepend(public.Health{})
+			m.Global.Append(access.RawJSON{})
 			m.Replace(middleware.TrustHosts{Hosts: trustedHosts(cfg.App.URL)})
 			// The Nuxt hub sent no CORS headers (bar the three public documents
 			// that set their own), took input as sent, and guarded cookie writes

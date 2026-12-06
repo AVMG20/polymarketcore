@@ -22,8 +22,10 @@ var All = []laravel.Command{RotateSigningKey{}, Seed{}}
 // JWKS for 10 minutes. Every process picks it up within a minute.
 type RotateSigningKey struct{}
 
-func (RotateSigningKey) Name() string        { return "signing-key:rotate" }
-func (RotateSigningKey) Description() string { return "Rotate the launch-token signing key (the old key stays published for 10 minutes)" }
+func (RotateSigningKey) Name() string { return "signing-key:rotate" }
+func (RotateSigningKey) Description() string {
+	return "Rotate the launch-token signing key (the old key stays published for 10 minutes)"
+}
 
 func (RotateSigningKey) Run(ctx context.Context, c *console.Console) error {
 	s := services.From(ctx)
@@ -45,8 +47,10 @@ func (RotateSigningKey) Run(ctx context.Context, c *console.Console) error {
 // comes from BOOTSTRAP_APPS.
 type Seed struct{}
 
-func (Seed) Name() string        { return "hub:seed" }
-func (Seed) Description() string { return "Seed the dev admin and the casino app (refuses in production)" }
+func (Seed) Name() string { return "hub:seed" }
+func (Seed) Description() string {
+	return "Seed the dev admin and the casino app (refuses in production)"
+}
 
 const (
 	devEmail    = "dev@polynux.local"
