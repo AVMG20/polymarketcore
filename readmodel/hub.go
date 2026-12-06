@@ -320,17 +320,17 @@ type MadeGame struct {
 
 // LeaderboardEntry is one ranked player.
 type LeaderboardEntry struct {
-	Rank      int            `json:"rank"`
-	ID        string         `json:"id"`
-	Name      string         `json:"name"`
-	Image     *string        `json:"image"`
-	Emblem    *string        `json:"emblem"`
-	Prestige  int            `json:"prestige"`
-	Stars     int            `json:"stars"`
-	Title     string         `json:"title"`
-	HeldSince jsjson.Time    `json:"heldSince"`
-	Games     *Levels        `json:"games"`
-	MadeGames []MadeGame     `json:"madeGames"`
+	Rank      int         `json:"rank"`
+	ID        string      `json:"id"`
+	Name      string      `json:"name"`
+	Image     *string     `json:"image"`
+	Emblem    *string     `json:"emblem"`
+	Prestige  int         `json:"prestige"`
+	Stars     int         `json:"stars"`
+	Title     string      `json:"title"`
+	HeldSince jsjson.Time `json:"heldSince"`
+	Games     *Levels     `json:"games"`
+	MadeGames []MadeGame  `json:"madeGames"`
 }
 
 // Leaderboard is GET /api/leaderboard.
