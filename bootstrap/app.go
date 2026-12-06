@@ -7,7 +7,6 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -52,7 +51,11 @@ func Options() laravel.Options {
 			// /healthz answers before the host check, so the container's own check passes.
 			m.Global.Prepend(public.Health{})
 			m.Global.Append(access.RawJSON{})
-			m.Replace(middleware.TrustHosts{Hosts: trustedHosts(cfg.App.URL)})
+			for i, current := range m.Global {
+				if _, ok := current.(middleware.TrustHosts); ok {
+					m.Global[i] = access.TrustHosts{}
+				}
+			}
 			// The Nuxt hub sent no CORS headers (bar the three public documents
 			// that set their own), took input as sent, and guarded cookie writes
 			// with its own same-origin rule (access.SameOrigin).
@@ -142,16 +145,6 @@ func configure(cfg *config.Config, env *config.Env) {
 	if _, ok := env.Lookup("SESSION_COOKIE"); !ok {
 		cfg.Session.Cookie = "pnx_session"
 	}
-}
-
-// trustedHosts are the hub's own host (and its subdomains) and bitploy's addresses.
-func trustedHosts(appURL string) []string {
-	hosts := []string{"*.bitploy.nl", "localhost", "127.0.0.1"}
-	if u, err := url.Parse(appURL); err == nil && u.Hostname() != "" {
-		hosts = append(hosts, u.Hostname(), "*."+u.Hostname())
-	}
-
-	return hosts
 }
 
 // register runs once the application is built: error reporting, and the avatar

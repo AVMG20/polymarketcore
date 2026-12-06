@@ -61,11 +61,14 @@ type peer struct {
 	id   string
 	out  chan string
 	done chan struct{}
+	// cancel ends the socket's read loop, which closes the connection.
+	cancel context.CancelFunc
 }
 
 func (p *peer) ID() string { return p.id }
 
-// Send queues a message; a socket too slow to keep up is closed rather than waited for.
+// Send queues a message; a socket too slow to keep up is closed rather than
+// waited for, so its client reconnects and starts over with fresh counts.
 func (p *peer) Send(text string) error {
 	select {
 	case p.out <- text:
@@ -73,6 +76,10 @@ func (p *peer) Send(text string) error {
 	case <-p.done:
 		return http.ErrServerClosed
 	default:
+		if p.cancel != nil {
+			p.cancel()
+		}
+
 		return errSlow
 	}
 }
@@ -105,7 +112,7 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	hub := h.Hub(r)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	p := &peer{id: strconv.FormatInt(ids.Add(1), 10), out: make(chan string, sendBuffer), done: make(chan struct{})}
+	p := &peer{id: strconv.FormatInt(ids.Add(1), 10), out: make(chan string, sendBuffer), done: make(chan struct{}), cancel: cancel}
 	defer close(p.done)
 	go p.write(ctx, conn, cancel)
 	hub.Open(p, userID)

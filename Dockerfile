@@ -32,7 +32,8 @@ COPY --from=assets /src/public ./public
 
 # The hub keeps every variable the Nuxt image read: CORE_URL / BETTER_AUTH_URL
 # become APP_URL, PORT and HOST the listen address, and APP_KEY is derived from
-# BETTER_AUTH_SECRET when unset (bootstrap/app.go).
+# BETTER_AUTH_SECRET when unset (bootstrap/app.go). TRUSTED_HOSTS adds Host
+# headers to the ones CORE_URL, BETTER_AUTH_URL and TRUSTED_ORIGINS name.
 ENV APP_ENV=production \
     APP_DEBUG=false \
     HOST=0.0.0.0 \
@@ -42,6 +43,7 @@ ENV APP_ENV=production \
     SESSION_DRIVER=cookie \
     CACHE_STORE=memory \
     QUEUE_CONNECTION=sync \
+    TRUSTED_HOSTS=core.avmg.nl \
     GOMEMLIMIT=192MiB
 
 USER app

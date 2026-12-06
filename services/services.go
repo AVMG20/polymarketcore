@@ -6,6 +6,8 @@ package services
 import (
 	"context"
 	"net/http"
+	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -36,6 +38,8 @@ type Services struct {
 	AdminEmails []string
 	// TrustedOrigins are extra origins allowed to post to the cookie API.
 	TrustedOrigins []string
+	// TrustedHosts are the Host headers the hub answers (see TrustedHostsFor).
+	TrustedHosts []string
 	// Discord is the Discord login, or nil when not configured.
 	Discord *Discord
 	// BootstrapApps are the first-party apps from BOOTSTRAP_APPS.
@@ -66,6 +70,9 @@ func New(env *config.Env, app *laravel.App) Services {
 	core := strings.TrimRight(firstOf(env.String("CORE_URL", ""), env.String("BETTER_AUTH_URL", "")), "/")
 	if production && core == "" {
 		panic("Set CORE_URL and BETTER_AUTH_URL to the hub's public https URL (see .env.example)")
+	}
+	if production && env.String("BETTER_AUTH_SECRET", "") == "" && env.String("APP_KEY", "") == "" {
+		panic("Set BETTER_AUTH_SECRET: it signs the session cookies (see .env.example)")
 	}
 
 	var admins []string
@@ -111,10 +118,11 @@ func New(env *config.Env, app *laravel.App) Services {
 	return Services{
 		CoreURL:        core,
 		AuthURL:        strings.TrimRight(env.String("BETTER_AUTH_URL", ""), "/"),
-		AuthSecret:     env.String("BETTER_AUTH_SECRET", ""),
+		AuthSecret:     firstOf(env.String("BETTER_AUTH_SECRET", ""), env.String("APP_KEY", "")),
 		Production:     production,
 		AdminEmails:    admins,
 		TrustedOrigins: origins,
+		TrustedHosts:   TrustedHostsFor(env.String("CORE_URL", ""), env.String("BETTER_AUTH_URL", ""), origins, env.String("TRUSTED_HOSTS", "")),
 		Discord:        discord,
 		BootstrapApps:  bootstrap,
 		Keys:           &launch.Keys{EnvJWK: env.String("PNX_SIGNING_JWK", "")},
@@ -200,4 +208,27 @@ func firstOf(values ...string) string {
 	}
 
 	return ""
+}
+
+// TrustedHostsFor is every host the hub answers: bitploy's addresses,
+// localhost, the hosts of CORE_URL, BETTER_AUTH_URL and the trusted origins
+// (each with its subdomains), and the comma-separated TRUSTED_HOSTS patterns.
+func TrustedHostsFor(coreURL, authURL string, origins []string, extra string) []string {
+	hosts := []string{"*.bitploy.nl", "localhost", "127.0.0.1", "[::1]"}
+	add := func(pattern string) {
+		if pattern = strings.ToLower(strings.TrimSpace(pattern)); pattern != "" && !slices.Contains(hosts, pattern) {
+			hosts = append(hosts, pattern)
+		}
+	}
+	for _, raw := range append([]string{coreURL, authURL}, origins...) {
+		if u, err := url.Parse(strings.TrimSpace(raw)); err == nil && u.Hostname() != "" {
+			add(u.Hostname())
+			add("*." + u.Hostname())
+		}
+	}
+	for _, pattern := range strings.Split(extra, ",") {
+		add(pattern)
+	}
+
+	return hosts
 }

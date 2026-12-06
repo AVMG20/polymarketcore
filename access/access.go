@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"go.laravel.com/inertia"
+	"go.laravel.com/middleware"
 	"go.laravel.com/web"
 
 	"app/models"
@@ -153,4 +154,12 @@ func toLogin(r *web.Request) *web.Response {
 	back := strings.ReplaceAll(url.QueryEscape(r.URL.RequestURI()), "%2F", "/")
 
 	return web.Redirect("/login?redirect=" + back).WithStatus(http.StatusFound)
+}
+
+// TrustHosts refuses Host headers the hub doesn't answer to (services.TrustedHosts),
+// so links and redirects are never built from a forged host.
+type TrustHosts struct{}
+
+func (TrustHosts) Handle(r *web.Request, next web.Next) *web.Response {
+	return middleware.TrustHosts{Hosts: services.From(r).TrustedHosts}.Handle(r, next)
 }

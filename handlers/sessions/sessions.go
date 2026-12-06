@@ -20,6 +20,7 @@ import (
 	"app/services"
 	"app/support/apierr"
 	"app/support/check"
+	"app/support/clientip"
 	"app/support/jsjson"
 	"app/support/ratelimit"
 )
@@ -70,9 +71,14 @@ func limit(r *web.Request) error {
 	if !s.Production {
 		return nil
 	}
+	// Without a client address there is no fair bucket: skip rather than share one.
+	ip := clientip.Of(r.Request)
+	if ip == "" {
+		return nil
+	}
 	rule := ratelimit.Auth
 	rule.Label = "this address"
-	if err := s.Limiter.Enforce("auth:"+r.IP()+":"+r.URL.Path, rule); err != nil {
+	if err := s.Limiter.Enforce("auth:"+ip+":"+r.URL.Path, rule); err != nil {
 		e, _ := errors.AsType[*apierr.Error](err)
 		retry := "10"
 		if e != nil {

@@ -158,8 +158,10 @@ func TestAForeignOriginIsRefused(t *testing.T) {
 }
 
 func TestASlowSocketNeverBlocksTheOthers(t *testing.T) {
-	// A full queue is refused at once instead of waited for.
-	p := &peer{id: "slow", out: make(chan string, sendBuffer), done: make(chan struct{})}
+	// A full queue is refused at once instead of waited for, and the socket is closed.
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	p := &peer{id: "slow", out: make(chan string, sendBuffer), done: make(chan struct{}), cancel: cancel}
 	for range sendBuffer {
 		if err := p.Send("x"); err != nil {
 			t.Fatal(err)
@@ -171,6 +173,9 @@ func TestASlowSocketNeverBlocksTheOthers(t *testing.T) {
 	}
 	if time.Since(start) > 50*time.Millisecond {
 		t.Fatal("Send blocked on a full queue")
+	}
+	if ctx.Err() == nil {
+		t.Fatal("a socket too slow to keep up must be closed, so its client reconnects")
 	}
 
 	// End to end: a socket that never reads doesn't hold up the broadcasts.

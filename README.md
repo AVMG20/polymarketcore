@@ -55,7 +55,8 @@ The names are the ones the Nuxt hub read, so production's settings carry over un
 | `CORE_URL` | Public hub URL used as the launch token issuer and `APP_URL` (defaults to `BETTER_AUTH_URL`; production needs one of the two) |
 | `SEED_CASINO_APP_KEY` | API key the seed gives the casino app (must equal the casino's `PNX_APP_KEY`) |
 | `ADMIN_EMAILS` | Comma-separated emails that are admins regardless of role. Emails aren't verified: sign the admin up right after the first deploy |
-| `TRUSTED_ORIGINS` | Optional extra origins for the auth API (comma-separated) |
+| `TRUSTED_ORIGINS` | Optional extra origins for the auth API (comma-separated); their hosts are trusted as Host headers too |
+| `TRUSTED_HOSTS` | Optional extra Host headers (comma-separated, `*.example.com` for subdomains). The image trusts `core.avmg.nl`; CORE_URL's and BETTER_AUTH_URL's hosts, `*.bitploy.nl` and localhost always are |
 | `BETTER_AUTH_DISCORD_CLIENT_ID` / `_SECRET` | Optional. Discord login appears only when both are set |
 | `PNX_SIGNING_JWK` | Optional ES256 private JWK (JSON). Otherwise a key pair is generated on first use and stored in `signing_keys` |
 | `DATABASE_POOL_MAX` | Optional pool size |

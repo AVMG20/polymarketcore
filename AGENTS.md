@@ -160,6 +160,8 @@ Ids, keys, tokens, outcomes and amounts come from `support/random` (`ID`, `Token
   friends; never leak internals (5xx answer `Server Error`).
 - Read models must not loop queries per row: fetch in a fixed number of queries and join in memory.
 - Rate limits are in memory per process (`support/ratelimit`); with several replicas each has its own.
+  Per-visitor limits key on `clientip.Of` (CF-Connecting-IP, else the left-most X-Forwarded-For), never
+  `r.IP()`, which behind Cloudflare is an edge address shared by many visitors.
 
 ### Client conventions
 
@@ -191,7 +193,7 @@ edit it, add forward migrations. Leave the `drizzle` schema alone.
 - Environment (all the Nuxt image's names still apply): `DATABASE_URL`, `BETTER_AUTH_SECRET` (signs
   sessions; `APP_KEY` is derived from it when unset), `BETTER_AUTH_URL` / `CORE_URL` (the https URL;
   production refuses to start without one; it is `APP_URL` and the launch token issuer), `ADMIN_EMAILS`,
-  `TRUSTED_ORIGINS`, `BOOTSTRAP_APPS`, `BETTER_AUTH_DISCORD_CLIENT_ID` / `_SECRET`, `PNX_SIGNING_JWK`,
+  `TRUSTED_ORIGINS`, `TRUSTED_HOSTS` (extra Host headers; the image trusts `core.avmg.nl`), `BOOTSTRAP_APPS`, `BETTER_AUTH_DISCORD_CLIENT_ID` / `_SECRET`, `PNX_SIGNING_JWK`,
   `DATABASE_POOL_MAX`, `NUXT_PUBLIC_SENTRY_DSN` / `_ENVIRONMENT` / `_TRACES_SAMPLE_RATE`.
 - `hub:seed` never runs in production (it refuses). The casino comes from `BOOTSTRAP_APPS` (created once on
   start, verified, no owner; never overwritten, so key rotations on `/admin/apps` stick).

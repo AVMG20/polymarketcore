@@ -16,6 +16,7 @@ import (
 
 	"app/models"
 	"app/services"
+	"app/support/clientip"
 	"app/support/random"
 )
 
@@ -110,7 +111,7 @@ func StartSession(r *web.Request, userID string) (*http.Cookie, error) {
 	s := services.From(r)
 	token := random.Alphanumeric(32)
 	var ip, ua *string
-	if v := r.IP(); v != "" {
+	if v := clientip.Of(r.Request); v != "" {
 		ip = &v
 	}
 	if v := r.UserAgent(); v != "" {

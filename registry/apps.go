@@ -321,18 +321,19 @@ func Update(ctx context.Context, app *models.App, c Changes) (*models.App, error
 }
 
 // SetOwnStatus lets an owner switch their app on or off. An app an admin
-// disabled stays off, and switching on counts toward MaxDeveloperApps (owner
-// row locked, so parallel enables can't pass the limit).
+// disabled stays off, and switching on counts toward MaxDeveloperApps (app,
+// then owner row locked, so parallel enables can't pass the limit).
 func SetOwnStatus(ctx context.Context, userID, appID, status string) (*models.App, error) {
 	return db.TransactionValue(ctx, func(ctx context.Context) (*models.App, error) {
-		if _, err := db.Exec(ctx, `select id from "user" where id = ? for update`, userID); err != nil {
-			return nil, err
-		}
-		app, err := db.SelectOne[models.App](ctx, `select `+models.AppColumns+` from apps a where a.id = ? and a.owner_user_id = ?`, appID, userID)
+		// Lock order: the app row, then its owner.
+		app, err := db.SelectOne[models.App](ctx, `select `+models.AppColumns+` from apps a where a.id = ? and a.owner_user_id = ? for update`, appID, userID)
 		if db.IsNotFound(err) {
 			return nil, apierr.NotFound(fmt.Sprintf("App %s not found among your apps", appID))
 		}
 		if err != nil {
+			return nil, err
+		}
+		if _, err := db.Exec(ctx, `select id from "user" where id = ? for update`, userID); err != nil {
 			return nil, err
 		}
 		if app.Status == status {
