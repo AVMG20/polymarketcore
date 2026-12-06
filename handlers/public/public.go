@@ -40,6 +40,10 @@ var placeholder = regexp.MustCompile(`\{\{([A-Z_]+)\}\}`)
 
 // Guide fills the developer guide for a hub URL; an unknown placeholder is a bug.
 func Guide(hubURL string) (string, error) {
+	return renderGuide(resources.Guide, hubURL)
+}
+
+func renderGuide(template, hubURL string) (string, error) {
 	values := map[string]string{
 		"HUB":                        strings.TrimRight(hubURL, "/"),
 		"STARTER_GEMS":               strconv.Itoa(economy.StarterGems),
@@ -52,7 +56,7 @@ func Guide(hubURL string) (string, error) {
 		"RATE_DEV":                   strconv.Itoa(ratelimit.DeveloperToken.Limit),
 	}
 	var missing string
-	out := placeholder.ReplaceAllStringFunc(resources.Guide, func(match string) string {
+	out := placeholder.ReplaceAllStringFunc(template, func(match string) string {
 		key := match[2 : len(match)-2]
 		value, ok := values[key]
 		if !ok {

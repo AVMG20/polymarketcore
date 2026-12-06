@@ -1,6 +1,6 @@
 /**
  * The agent brief: the same Markdown the hub serves at /developers.md
- * (one source: shared/guide/developer-guide.md), plus a copy action.
+ * (one source: resources/guide/developer-guide.md), plus a copy action.
  */
 export function useDeveloperGuide() {
     const { data: markdown, pending, error, refresh } = useResource('pnx-dev-guide', () => apiFetch<string>('/developers.md', { responseType: 'text' }))

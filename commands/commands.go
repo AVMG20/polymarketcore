@@ -71,7 +71,7 @@ func (Seed) Run(ctx context.Context, c *console.Console) error {
 		return err
 	}
 	if !exists {
-		if _, err := accounts.SignUp(ctx, "Dev", devEmail, devPassword); err != nil {
+		if _, err := accounts.SignUp(ctx, "Dev", devEmail, devPassword, nil); err != nil {
 			return err
 		}
 		c.Successf("user %s: created", devEmail)

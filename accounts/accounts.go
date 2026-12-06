@@ -101,8 +101,9 @@ func CreateUser(ctx context.Context, in NewUser) (models.User, error) {
 		random.Alphanumeric(32), name, strings.ToLower(in.Email), in.EmailVerified, in.Image, yesterday)
 }
 
-// SignUp creates a credential account (better-auth's /sign-up/email).
-func SignUp(ctx context.Context, name, email, password string) (models.User, error) {
+// SignUp creates a credential account (better-auth's /sign-up/email), with
+// an optional avatar URL.
+func SignUp(ctx context.Context, name, email, password string, image *string) (models.User, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
 	if _, err := check.Root(email).String("", check.Email()); err != nil {
 		return models.User{}, apierr.BadRequest("Invalid email")
@@ -122,7 +123,7 @@ func SignUp(ctx context.Context, name, email, password string) (models.User, err
 		if exists {
 			return models.User{}, apierr.New(http.StatusUnprocessableEntity, "User already exists. Use another email.")
 		}
-		user, err := CreateUser(ctx, NewUser{Name: name, Email: email})
+		user, err := CreateUser(ctx, NewUser{Name: name, Email: email, Image: image})
 		if db.IsUniqueViolation(err) {
 			return models.User{}, apierr.New(http.StatusUnprocessableEntity, "User already exists. Use another email.")
 		}

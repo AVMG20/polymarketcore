@@ -18,10 +18,11 @@ import (
 	"app/services"
 )
 
+// PingEvery keeps idle sockets alive through the proxy, which closes quiet
+// connections (Nitro's crossws relied on the browser's own traffic).
+var PingEvery = 25 * time.Second
+
 const (
-	// PingEvery keeps idle sockets alive through the proxy, which closes quiet
-	// connections (Nitro's crossws relied on the browser's own traffic).
-	PingEvery = 25 * time.Second
 	// sendBuffer is how many messages may wait for a slow socket before it is closed.
 	sendBuffer   = 16
 	writeTimeout = 10 * time.Second

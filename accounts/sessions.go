@@ -48,10 +48,14 @@ func sign(secret, token string) string {
 	return token + "." + base64.StdEncoding.EncodeToString(mac.Sum(nil))
 }
 
-// verify returns the token of a signed cookie value, or "".
+// verify returns the token of a signed cookie value, or "". The framework
+// has already percent-decoded the value (better-call sent it through
+// encodeURIComponent); a value still encoded is decoded once more.
 func verify(secret, value string) string {
-	if decoded, err := url.QueryUnescape(value); err == nil {
-		value = decoded
+	if strings.Contains(value, "%") {
+		if decoded, err := url.PathUnescape(value); err == nil {
+			value = decoded
+		}
 	}
 	dot := strings.LastIndexByte(value, '.')
 	if dot < 1 {
@@ -68,11 +72,13 @@ func verify(secret, value string) string {
 	return token
 }
 
-// sessionCookie sets (or with maxAge < 0 clears) the session cookie.
+// sessionCookie sets (or with maxAge < 0 clears) the session cookie. The
+// framework percent-encodes the value as it sends it, as encodeURIComponent
+// did for better-call.
 func sessionCookie(s *services.Services, value string, maxAge int) *http.Cookie {
 	return &http.Cookie{
 		Name:     CookieName(s),
-		Value:    url.QueryEscape(value),
+		Value:    value,
 		Path:     "/",
 		MaxAge:   maxAge,
 		HttpOnly: true,

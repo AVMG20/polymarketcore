@@ -22,6 +22,23 @@ import (
 type SameOrigin struct{}
 
 func (SameOrigin) Handle(r *web.Request, next web.Next) *web.Response {
+	if strings.HasPrefix(r.URL.Path, "/api/auth/") {
+		if message := AuthOriginRefused(AuthWrite{
+			Method:       r.Method,
+			Path:         r.URL.Path,
+			HasCookie:    r.Header.Get("Cookie") != "",
+			Origin:       r.Header.Get("Origin"),
+			Referer:      r.Header.Get("Referer"),
+			SecFetchSite: r.Header.Get("Sec-Fetch-Site"),
+			SecFetchMode: r.Header.Get("Sec-Fetch-Mode"),
+			SecFetchDest: r.Header.Get("Sec-Fetch-Dest"),
+			Self:         requestOrigin(r.Request),
+		}, hubOrigins(r.Request)); message != "" {
+			return web.Fail(apierr.Forbidden(message))
+		}
+
+		return next(r)
+	}
 	if CrossSiteWrite(r.Method, r.URL.Path, r.Header.Get("Sec-Fetch-Site"), r.Header.Get("Origin"), hubOrigins(r.Request)) {
 		return web.Fail(apierr.Forbidden("Cross-site request refused"))
 	}
@@ -30,12 +47,14 @@ func (SameOrigin) Handle(r *web.Request, next web.Next) *web.Response {
 }
 
 // CrossSiteWrite reports whether a request is a cookie-API write from somewhere other than the hub's own pages.
+// /api/auth has better-auth's own origin check (AuthOriginRefused); /api/v1 takes bearer tokens, never cookies.
 func CrossSiteWrite(method, path, secFetchSite, origin string, allowed map[string]bool) bool {
 	switch strings.ToUpper(method) {
 	case http.MethodGet, http.MethodHead, http.MethodOptions:
 		return false
 	}
-	if strings.HasPrefix(path, "/api/v1/") {
+	path, _, _ = strings.Cut(path, "?")
+	if !strings.HasPrefix(path, "/api/") || strings.HasPrefix(path, "/api/v1/") || strings.HasPrefix(path, "/api/auth/") {
 		return false
 	}
 	if secFetchSite != "" {
@@ -46,6 +65,63 @@ func CrossSiteWrite(method, path, secFetchSite, origin string, allowed map[strin
 	}
 
 	return false
+}
+
+// AuthWrite is what better-auth's origin check looked at.
+type AuthWrite struct {
+	Method, Path                             string
+	HasCookie                                bool
+	Origin, Referer                          string
+	SecFetchSite, SecFetchMode, SecFetchDest string
+	// Self is the hub's own origin as the request reached it.
+	Self string
+}
+
+// AuthOriginRefused is better-auth's origin check on /api/auth writes, and
+// its message ("" when the request passes): a write that carries cookies
+// must come from a trusted Origin (or Referer); the email sign-in and
+// sign-up also refuse a cross-site form navigation and check any browser
+// origin when no cookie is sent yet.
+func AuthOriginRefused(w AuthWrite, allowed map[string]bool) string {
+	switch strings.ToUpper(w.Method) {
+	case http.MethodGet, http.MethodHead, http.MethodOptions:
+		return ""
+	}
+	validate := func() string {
+		candidate := w.Origin
+		if candidate == "" {
+			candidate = w.Referer
+		}
+		if w.Origin == "null" && w.SecFetchSite == "same-origin" {
+			candidate = w.Self
+		}
+		if candidate == "" || candidate == "null" {
+			return "Missing or null Origin"
+		}
+		if !allowed[originOf(candidate)] {
+			return "Invalid origin"
+		}
+
+		return ""
+	}
+	if w.HasCookie {
+		return validate()
+	}
+	if w.Path != "/api/auth/sign-in/email" && w.Path != "/api/auth/sign-up/email" {
+		return ""
+	}
+	if w.SecFetchSite != "" || w.SecFetchMode != "" || w.SecFetchDest != "" {
+		if w.SecFetchSite == "cross-site" && w.SecFetchMode == "navigate" {
+			return "Cross-site navigation login blocked. This request appears to be a CSRF attack."
+		}
+
+		return validate()
+	}
+	if w.Origin != "" || w.Referer != "" {
+		return validate()
+	}
+
+	return ""
 }
 
 func hubOrigins(r *http.Request) map[string]bool {

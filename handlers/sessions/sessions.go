@@ -74,7 +74,11 @@ func SignUp(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	body := fields(r)
-	user, err := accounts.SignUp(r, text(body, "name"), text(body, "email"), text(body, "password"))
+	var image *string
+	if v, ok := body["image"].(string); ok {
+		image = &v
+	}
+	user, err := accounts.SignUp(r, text(body, "name"), text(body, "email"), text(body, "password"), image)
 	if err != nil {
 		return web.Fail(err)
 	}
