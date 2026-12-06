@@ -1,41 +1,54 @@
-# Bun end to end: install, build and serve. See CLAUDE.md ("Runtime") for the
-# build memory numbers; the Nitro output uses the `bun` preset.
-FROM oven/bun:1.4-alpine AS builder
+# syntax=docker/dockerfile:1
 
-WORKDIR /app
+# Frontend: Vite builds the Inertia/Vue assets into public/build.
+FROM --platform=$BUILDPLATFORM node:24-alpine AS assets
+WORKDIR /src
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY vite.config.ts tsconfig.json components.json ./
+COPY resources ./resources
+COPY public ./public
+RUN npm run build
 
-COPY package.json bun.lock ./
-# postinstall (`nuxt prepare`) needs the app sources; `nuxt build` redoes it anyway.
-RUN bun install --frozen-lockfile --ignore-scripts
-
+# Backend: one static binary (pgx is pure Go, so no CGO). Migrations, the
+# developer guide, the OpenAPI document and the hello-game sources are embedded.
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS app
+ARG TARGETOS=linux
+ARG TARGETARCH=amd64
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
 COPY . .
-# SENTRY_AUTH_TOKEN (optional, a build secret so it stays out of the image): uploads the browser
-# source maps to Rustrak (modules/sentry-sourcemaps.ts). Without it the build skips the upload.
-RUN --mount=type=secret,id=SENTRY_AUTH_TOKEN,env=SENTRY_AUTH_TOKEN bun --bun nuxt build
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/app .
 
-
-FROM oven/bun:1.4-alpine
-
+FROM alpine:3.22
+RUN apk add --no-cache ca-certificates \
+    && addgroup -S -g 1000 app && adduser -S -u 1000 -G app -H app \
+    && mkdir -p /app/storage/logs /app/storage/framework \
+    && chown -R app:app /app/storage
 WORKDIR /app
+COPY --from=app /out/app ./app
+COPY --from=assets /src/public ./public
 
-# Migrations run at container start (they need the live database). Only the
-# migration toolchain is installed here, pinned to the versions in bun.lock.
-RUN bun add drizzle-kit@0.31.11 drizzle-orm@0.45.4 pg@8.23.1
+# The hub keeps every variable the Nuxt image read: CORE_URL / BETTER_AUTH_URL
+# become APP_URL, PORT and HOST the listen address, and APP_KEY is derived from
+# BETTER_AUTH_SECRET when unset (bootstrap/app.go).
+ENV APP_ENV=production \
+    APP_DEBUG=false \
+    HOST=0.0.0.0 \
+    SERVER_HOST=0.0.0.0 \
+    PORT=3000 \
+    LOG_CHANNEL=stderr \
+    SESSION_DRIVER=cookie \
+    CACHE_STORE=memory \
+    QUEUE_CONNECTION=sync \
+    GOMEMLIMIT=192MiB
 
-COPY drizzle.config.ts ./
-COPY drizzle ./drizzle
-COPY server/database/schema.ts ./server/database/schema.ts
-COPY --chmod=755 docker-entrypoint.sh ./
-COPY --from=builder /app/.output ./.output
-
-ENV NODE_ENV=production
-ENV HOST=0.0.0.0
-ENV PORT=3000
-
+USER app
 EXPOSE 3000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD wget -qO- "http://127.0.0.1:${PORT}/healthz" || exit 1
 
-USER bun
-
-ENTRYPOINT ["/app/docker-entrypoint.sh"]
+# Migrations run before the server starts (they need the live database); a
+# failed migration stops the container instead of serving a half-migrated one.
+CMD ["/bin/sh", "-c", "./app migrate --force && exec ./app"]
