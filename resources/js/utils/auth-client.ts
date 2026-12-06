@@ -22,15 +22,15 @@ async function redirectTo(path: string, body: unknown) {
 
 export const authClient = {
     signIn: {
-        email: (body: { email: string, password: string }) => call<{ user: { id: string } }>('/sign-in/email', body),
+        email: (body: { email: string, password: string }) => call<{ redirect: boolean, token: string, user: { id: string } }>('/sign-in/email', body),
         social: (body: { provider: 'discord', callbackURL?: string }) => redirectTo('/sign-in/social', body)
     },
     signUp: {
-        email: (body: { name: string, email: string, password: string }) => call<{ user: { id: string } }>('/sign-up/email', body)
+        email: (body: { name: string, email: string, password: string }) => call<{ token: string, user: { id: string } }>('/sign-up/email', body)
     },
     signOut: () => call<{ success: boolean }>('/sign-out', {}),
     listAccounts: () => call<{ providerId: string }[]>('/list-accounts', undefined, 'GET'),
-    changePassword: (body: { currentPassword: string, newPassword: string, revokeOtherSessions?: boolean }) => call<{ status: boolean }>('/change-password', body),
+    changePassword: (body: { currentPassword: string, newPassword: string, revokeOtherSessions?: boolean }) => call<{ token: string | null, user: { id: string } }>('/change-password', body),
     linkSocial: (body: { provider: 'discord', callbackURL?: string }) => redirectTo('/link-social', body),
     resetPassword: (body: { newPassword: string, token: string }) => call<{ status: boolean }>('/reset-password', body),
     updateUser: (body: { name?: string, image?: string | null }) => call<{ status: boolean }>('/update-user', body)

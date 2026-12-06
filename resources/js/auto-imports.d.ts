@@ -124,6 +124,7 @@ declare global {
   const watchEffect: typeof import('vue').watchEffect
   const watchPostEffect: typeof import('vue').watchPostEffect
   const watchSyncEffect: typeof import('vue').watchSyncEffect
+  const withRedirect: typeof import('./utils/links').withRedirect
 }
 // for type re-export
 declare global {
@@ -271,5 +272,6 @@ declare module 'vue' {
     readonly watchEffect: UnwrapRef<typeof import('vue')['watchEffect']>
     readonly watchPostEffect: UnwrapRef<typeof import('vue')['watchPostEffect']>
     readonly watchSyncEffect: UnwrapRef<typeof import('vue')['watchSyncEffect']>
+    readonly withRedirect: UnwrapRef<typeof import('./utils/links')['withRedirect']>
   }
 }

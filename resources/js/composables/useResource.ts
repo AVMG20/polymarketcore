@@ -1,6 +1,6 @@
 import type { MaybeRefOrGetter, WatchSource } from 'vue'
 
-/** Loaded data by key, shared by every component that reads the same key (like Nuxt's useAsyncData). */
+/** Loaded data by key, shared by every component that reads the same key . */
 const cache = reactive(new Map<string, unknown>())
 
 /** Data another page already loaded under key, or null (it is not fetched). */

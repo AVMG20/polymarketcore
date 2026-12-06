@@ -17,7 +17,7 @@ const isDraft = computed(() => props.game.visibility === 'draft')
 const { loggedIn } = useMe()
 const { counts } = usePresence()
 const live = computed(() => counts.value[props.game.slug] ?? 0)
-const playTo = computed(() => (loggedIn.value ? `/play/${props.game.slug}` : { path: '/login', query: { redirect: `/play/${props.game.slug}` } }))
+const playTo = computed(() => (loggedIn.value ? `/play/${props.game.slug}` : withRedirect('/login', `/play/${props.game.slug}`)))
 </script>
 
 <template>

@@ -5,6 +5,8 @@ package readmodel
 
 import (
 	"context"
+	"encoding/json"
+	"strconv"
 	"strings"
 	"time"
 
@@ -327,7 +329,7 @@ type LeaderboardEntry struct {
 	Stars     int            `json:"stars"`
 	Title     string         `json:"title"`
 	HeldSince jsjson.Time    `json:"heldSince"`
-	Games     map[string]int `json:"games"`
+	Games     *Levels        `json:"games"`
 	MadeGames []MadeGame     `json:"madeGames"`
 }
 
@@ -366,7 +368,7 @@ func Ranking(ctx context.Context, viewerID string, limit, offset int) (Leaderboa
 	for i, r := range rows {
 		ids[i] = r.ID
 	}
-	perGame := map[string]map[string]int{}
+	perGame := map[string]*Levels{}
 	made := map[string][]MadeGame{}
 	if len(ids) > 0 {
 		type levelRow struct {
@@ -382,9 +384,9 @@ func Ranking(ctx context.Context, viewerID string, limit, offset int) (Leaderboa
 		}
 		for _, l := range levels {
 			if perGame[l.UserID] == nil {
-				perGame[l.UserID] = map[string]int{}
+				perGame[l.UserID] = &Levels{}
 			}
-			perGame[l.UserID][l.Game] = l.Stars
+			perGame[l.UserID].Set(l.Game, l.Stars)
 		}
 		type madeRow struct {
 			OwnerID *string
@@ -405,7 +407,7 @@ func Ranking(ctx context.Context, viewerID string, limit, offset int) (Leaderboa
 	entry := func(r rankedRow) LeaderboardEntry {
 		games := perGame[r.ID]
 		if games == nil {
-			games = map[string]int{}
+			games = &Levels{}
 		}
 		madeGames := made[r.ID]
 		if madeGames == nil {
@@ -585,14 +587,15 @@ func Feed(ctx context.Context, f FeedFilter) ([]FeedEvent, error) {
 	if limit == 0 {
 		limit = 50
 	}
+	// The event id is aliased: the player's columns bring their own id.
 	type row struct {
-		ID        string
+		EventID   string
 		Type      string
 		Payload   jsjson.Raw
 		CreatedAt time.Time
 		PlayerRef
 	}
-	rows, err := db.Select[row](ctx, `select e.id, e.type, e.payload::text as payload, e.created_at, `+playerCols+`
+	rows, err := db.Select[row](ctx, `select e.id as event_id, e.type, e.payload::text as payload, e.created_at, `+playerCols+`
 		from activity_events e join "user" u on u.id = e.user_id
 		where `+strings.Join(where, " and ")+` order by e.created_at desc limit ?`, append(args, limit)...)
 	if err != nil {
@@ -600,7 +603,7 @@ func Feed(ctx context.Context, f FeedFilter) ([]FeedEvent, error) {
 	}
 	out := make([]FeedEvent, len(rows))
 	for i, r := range rows {
-		out[i] = FeedEvent{ID: r.ID, Type: r.Type, Player: r.PlayerRef, Payload: r.Payload, CreatedAt: jsjson.Time{Time: r.CreatedAt}}
+		out[i] = FeedEvent{ID: r.EventID, Type: r.Type, Player: r.PlayerRef, Payload: r.Payload, CreatedAt: jsjson.Time{Time: r.CreatedAt}}
 	}
 
 	return out, nil
@@ -742,4 +745,45 @@ func KnownSlugs(ctx context.Context, viewer *Viewer, slugs []string) (map[string
 	}
 
 	return out, err
+}
+
+// Levels maps game slugs to a player's level, keeping the order the rows
+// came in, as the JavaScript object the Nuxt hub built did.
+type Levels struct {
+	slugs  []string
+	levels map[string]int
+}
+
+// Set records a level.
+func (l *Levels) Set(slug string, level int) {
+	if l.levels == nil {
+		l.levels = map[string]int{}
+	}
+	if _, ok := l.levels[slug]; !ok {
+		l.slugs = append(l.slugs, slug)
+	}
+	l.levels[slug] = level
+}
+
+// Get is the level in a game (0 when the player has none).
+func (l *Levels) Get(slug string) int { return l.levels[slug] }
+
+func (l *Levels) MarshalJSON() ([]byte, error) {
+	var b strings.Builder
+	b.WriteByte('{')
+	for i, slug := range l.slugs {
+		if i > 0 {
+			b.WriteByte(',')
+		}
+		key, err := json.Marshal(slug)
+		if err != nil {
+			return nil, err
+		}
+		b.Write(key)
+		b.WriteByte(':')
+		b.WriteString(strconv.Itoa(l.levels[slug]))
+	}
+	b.WriteByte('}')
+
+	return []byte(b.String()), nil
 }

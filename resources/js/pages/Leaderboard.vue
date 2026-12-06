@@ -147,7 +147,7 @@ const currentLevelName = (g: GameSummary, stars: number) =>
 
                                                     <Link
                                                         v-if="e.madeGames.length > MAX_MADE_ICONS"
-                                                        :to="`/players/${e.id}`"
+                                                        :href="`/players/${e.id}`"
                                                         class="tabular inline-flex size-5 items-center justify-center rounded-[6px] bg-background/80 text-[10px] font-semibold text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
                                                         :aria-label="`View all ${e.madeGames.length} games made by ${e.name}`"
                                                         :title="`View all ${e.madeGames.length} games`"

@@ -87,7 +87,7 @@ const { data: config } = useHubConfig()
         <template #footer>
             Have an account?
             <Link
-                :href="{ path: '/login', query: { redirect: redirectTarget } }"
+                :href="withRedirect('/login', redirectTarget)"
                 class="font-medium text-primary underline-offset-4 hover:underline"
             >
                 Sign in

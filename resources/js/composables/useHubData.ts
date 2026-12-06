@@ -8,7 +8,7 @@ import type {
 } from '#shared/types/api'
 
 /*
- * Thin `useAsyncData` wrappers over the hub API, one per read endpoint, so
+ * Thin `useResource` wrappers over the hub API, one per read endpoint, so
  * pages stay declarative and share cache keys. Each returns the usual
  * `{ data, pending, error, refresh }`.
  */

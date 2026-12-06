@@ -81,7 +81,7 @@ const live = computed(() => counts.value[slug.value] ?? 0)
                     </div>
                     <div class="flex flex-col gap-2 sm:items-end">
                         <Button variant="chunky" size="lg" as-child>
-                            <Link :href="loggedIn ? `/play/${game.slug}` : { path: '/login', query: { redirect: `/play/${game.slug}` } }"><Play /> Play</Link>
+                            <Link :href="loggedIn ? `/play/${game.slug}` : withRedirect('/login', `/play/${game.slug}`)"><Play /> Play</Link>
                         </Button>
                         <p v-if="!loggedIn" class="text-xs text-muted-foreground">Sign in to play</p>
                     </div>

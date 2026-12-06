@@ -67,7 +67,7 @@ const { data: config } = useHubConfig()
         <template #footer>
             New here?
             <Link
-                :href="{ path: '/register', query: { redirect: redirectTarget } }"
+                :href="withRedirect('/register', redirectTarget)"
                 class="font-medium text-primary underline-offset-4 hover:underline"
             >
                 Create an account
