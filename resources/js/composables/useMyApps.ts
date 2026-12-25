@@ -24,6 +24,7 @@ export interface UpdateOwnGamePayload {
     playPath?: string
     icon?: string | null
     cover?: string | null
+    video?: string | null
     accent?: string | null
     visibility?: 'draft' | 'public'
 }

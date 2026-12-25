@@ -138,6 +138,8 @@ export interface GameSummary {
     playPath: string
     icon: string | null
     cover: string | null
+    /** Trailer: a YouTube link or an .mp4/.webm URL (`parseGameVideo`). */
+    video: string | null
     accent: string | null
     position: number
     /** Drafts are listed only for the app owner and admins. */
@@ -177,6 +179,8 @@ export interface ShowcaseGame {
     tagline: string | null
     icon: string | null
     cover: string | null
+    /** Trailer: a YouTube link or an .mp4/.webm URL (`parseGameVideo`). */
+    video: string | null
     accent: string | null
 }
 
@@ -353,6 +357,8 @@ export interface OwnedGame extends DeveloperGame {
     description: string | null
     icon: string | null
     cover: string | null
+    /** Trailer: a YouTube link or an .mp4/.webm URL (`parseGameVideo`). */
+    video: string | null
     accent: string | null
 }
 

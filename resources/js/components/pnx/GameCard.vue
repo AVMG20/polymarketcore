@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Info, Package, Play } from 'lucide-vue-next'
+import { useElementHover } from '@vueuse/core'
+import { Info, Package } from 'lucide-vue-next'
 import { Badge } from '@/components/ui/badge'
 import type { GameSummary } from '#shared/types/api'
 
@@ -9,10 +10,8 @@ import type { GameSummary } from '#shared/types/api'
  */
 const props = defineProps<{ game: GameSummary, hideMaker?: boolean, editing?: boolean }>()
 const accent = computed(() => gameAccent(props.game))
-const coverBroken = ref(false)
-const cover = ref<HTMLImageElement | null>(null)
-// An image that failed before hydration never fires @error: check it once mounted.
-onMounted(() => { if (cover.value?.complete && cover.value.naturalWidth === 0) coverBroken.value = true })
+const card = ref<HTMLElement | null>(null)
+const hovered = useElementHover(card, { delayEnter: 250 })
 const isDraft = computed(() => props.game.visibility === 'draft')
 const { loggedIn } = useMe()
 const { counts } = usePresence()
@@ -22,18 +21,12 @@ const playTo = computed(() => (loggedIn.value ? `/play/${props.game.slug}` : wit
 
 <template>
     <div
+        ref="card"
         class="spring group relative overflow-hidden rounded-2xl border bg-card has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50"
-        :class="editing ? '' : 'motion-safe:hover:-translate-y-1 motion-safe:hover:scale-[1.02] hover:border-[color-mix(in_oklch,var(--accent-c)_55%,var(--border))]'"
+        :class="editing ? '' : 'motion-safe:hover:-translate-y-1 motion-safe:hover:scale-[1.02] hover:border-[color-mix(in_oklab,var(--accent-c)_55%,var(--border))]'"
         :style="{ '--accent-c': accent }"
     >
-        <div
-            class="relative h-20 overflow-hidden"
-            :style="{ background: `linear-gradient(135deg, color-mix(in oklch, ${accent} 45%, var(--card)), color-mix(in oklch, ${accent} 14%, var(--card)))` }"
-        >
-            <img v-if="game.cover && !coverBroken" ref="cover" :src="game.cover" alt="" class="absolute inset-0 size-full object-cover" loading="lazy" @error="coverBroken = true">
-            <span v-if="!editing" class="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/25 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true">
-                <span class="flex size-11 items-center justify-center rounded-full bg-background/85 text-foreground shadow-lg backdrop-blur"><Play class="size-5 translate-x-px fill-current" /></span>
-            </span>
+        <PnxGameBanner :cover="game.cover" :video="game.video" :accent="accent" :active="hovered && !editing" class="aspect-[2/1]">
             <div class="absolute right-2 top-2 flex flex-wrap justify-end gap-1">
                 <Badge v-if="live" variant="outline" class="gap-1.5 bg-background/75 backdrop-blur" :title="`${live} playing now`">
                     <span class="size-1.5 rounded-full bg-emerald-400 motion-safe:animate-pulse" aria-hidden="true" />{{ live }} playing
@@ -43,8 +36,8 @@ const playTo = computed(() => (loggedIn.value ? `/play/${props.game.slug}` : wit
                 <Badge v-else-if="!game.app.verified" variant="secondary">New</Badge>
                 <Badge v-if="game.offline" variant="outline" class="bg-background/70 backdrop-blur">offline?</Badge>
             </div>
-        </div>
-        <!-- Not positioned, so the title link's stretched ::after covers the whole card, cover included. -->
+        </PnxGameBanner>
+        <!-- Not positioned, so the title link's stretched ::after covers the whole card, banner included. -->
         <div class="-mt-7 px-4 pb-4">
             <PnxGameIcon :icon="game.icon" :accent="accent" :name="game.name" class="relative ring-4 ring-card" />
             <h3 class="mt-2 truncate font-display text-lg font-bold leading-tight">

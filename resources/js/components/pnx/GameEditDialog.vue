@@ -35,6 +35,7 @@ const form = ref({
     visibility: 'public' as 'draft' | 'public',
     accent: '',
     cover: '',
+    video: '',
     iconMode: 'lucide' as IconMode,
     lucideIcon: '' as string,
     iconUrl: '',
@@ -42,7 +43,6 @@ const form = ref({
 })
 
 const iconQuery = ref('')
-const coverBroken = ref(false)
 
 watch(() => props.game, (g) => {
     if (!g) return
@@ -54,7 +54,7 @@ watch(() => props.game, (g) => {
     f.visibility = g.visibility
     f.accent = g.accent ?? ''
     f.cover = g.cover ?? ''
-    coverBroken.value = false
+    f.video = g.video ?? ''
     iconQuery.value = ''
 
     if (g.icon && isInlineSvg(g.icon)) {
@@ -79,8 +79,6 @@ watch(() => props.game, (g) => {
         f.iconSvg = ''
     }
 }, { immediate: true })
-
-watch(() => form.value.cover, () => { coverBroken.value = false })
 
 const effectiveIcon = computed<string | null>(() => {
     const f = form.value
@@ -117,6 +115,7 @@ function submit() {
         visibility: f.visibility,
         accent: f.accent.trim() || null,
         cover: f.cover.trim() || null,
+        video: f.video.trim() || null,
         icon: effectiveIcon.value
     })
 }
@@ -132,23 +131,13 @@ function submit() {
 
             <!-- Live card preview -->
             <div v-if="game" class="overflow-hidden rounded-2xl border bg-background">
-                <div
-                    class="relative h-24 overflow-hidden"
-                    :style="{ background: `linear-gradient(135deg, color-mix(in oklch, ${previewAccent} 45%, var(--card)), color-mix(in oklch, ${previewAccent} 14%, var(--card)))` }"
-                >
-                    <img
-                        v-if="form.cover.trim() && !coverBroken"
-                        :src="form.cover.trim()"
-                        alt=""
-                        class="absolute inset-0 size-full object-cover"
-                        @error="coverBroken = true"
-                    >
+                <PnxGameBanner :cover="form.cover.trim() || null" :video="form.video.trim() || null" :accent="previewAccent" class="h-36">
                     <div class="absolute right-2.5 top-2.5 flex gap-1.5">
                         <Badge v-if="form.visibility === 'draft'" variant="secondary">Draft</Badge>
                         <Badge v-else-if="!verified" variant="secondary">New (unverified)</Badge>
                         <Badge v-else variant="default">Public</Badge>
                     </div>
-                </div>
+                </PnxGameBanner>
                 <div class="-mt-7 flex items-end gap-3 px-4 pb-3.5">
                     <PnxGameIcon
                         :key="effectiveIcon ?? 'default'"
@@ -251,6 +240,18 @@ function submit() {
                             </Button>
                         </div>
                     </div>
+                </div>
+
+                <!-- Trailer -->
+                <div class="space-y-1.5">
+                    <Label for="game-video">Trailer video URL</Label>
+                    <div class="flex items-center gap-1.5">
+                        <Input id="game-video" v-model="form.video" type="url" inputmode="url" placeholder="https://youtu.be/…" maxlength="500" class="flex-1" />
+                        <Button v-if="form.video" type="button" size="icon-sm" variant="ghost" aria-label="Clear trailer" @click="form.video = ''">
+                            <X class="size-4" />
+                        </Button>
+                    </div>
+                    <p class="text-[11px] text-muted-foreground">YouTube link or .mp4/.webm URL. Replaces the banner on the game page and plays when you hover over the game's card.</p>
                 </div>
 
                 <!-- Icon -->

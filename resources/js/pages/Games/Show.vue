@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-
+import { parseGameVideo } from '#shared/game-video'
 
 const props = defineProps<{ slug: string }>()
 const slug = computed(() => props.slug)
@@ -35,6 +35,9 @@ const coverBroken = ref(false)
 const cover = ref<HTMLImageElement | null>(null)
 // An image that failed before hydration never fires @error: check it once mounted.
 onMounted(() => { if (cover.value?.complete && cover.value.naturalWidth === 0) coverBroken.value = true })
+const video = computed(() => parseGameVideo(game.value?.video))
+/** The trailer, else the cover, beside the title. */
+const hasMedia = computed(() => !!video.value || (!!game.value?.cover && !coverBroken.value))
 const best = computed(() => game.value?.me?.best ?? 0)
 /** Levels whose bounty is already paid (can be above `best` after a game reset its old bests). */
 const paid = computed(() => Math.max(best.value, game.value?.me?.paid ?? 0))
@@ -47,7 +50,7 @@ const live = computed(() => counts.value[slug.value] ?? 0)
 <template>
     <div class="space-y-6">
         <div v-if="pending && !game" class="space-y-4" aria-hidden="true">
-            <Skeleton class="h-44 rounded-3xl" />
+            <Skeleton class="h-96 rounded-3xl" />
             <Skeleton class="h-64 rounded-2xl" />
         </div>
         <PnxStateBlock v-else-if="notFound" :icon="Gamepad2" title="Game not found">
@@ -59,31 +62,35 @@ const live = computed(() => counts.value[slug.value] ?? 0)
 
         <template v-else>
             <section
-                class="relative overflow-hidden rounded-3xl border p-5 sm:p-8"
-                :style="{ background: `linear-gradient(135deg, color-mix(in oklch, ${accent} 38%, var(--card)), color-mix(in oklch, ${accent} 8%, var(--card)))` }"
+                class="relative overflow-hidden rounded-3xl border"
+                :class="hasMedia ? 'lg:grid lg:grid-cols-[minmax(0,8fr)_minmax(0,5fr)] lg:items-center' : ''"
+                :style="{ background: `linear-gradient(135deg, color-mix(in oklab, ${accent} 34%, var(--card)), color-mix(in oklab, ${accent} 8%, var(--card)))` }"
             >
-                <img v-if="game.cover && !coverBroken" ref="cover" :src="game.cover" alt="" class="absolute inset-0 size-full object-cover opacity-40" @error="coverBroken = true">
-                <div class="relative flex flex-col gap-5 sm:flex-row sm:items-center">
-                    <PnxGameIcon :icon="game.icon" :accent="accent" :name="game.name" size="lg" />
-                    <div class="min-w-0 flex-1 space-y-1.5">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <h1 class="text-3xl sm:text-4xl">{{ game.name }}</h1>
-                            <PnxHotBadge v-if="game.hot" />
-                            <Badge v-if="live" variant="outline" class="gap-1.5 bg-background/70" :title="`${live} playing now`">
-                                <span class="size-1.5 rounded-full bg-emerald-400 motion-safe:animate-pulse" aria-hidden="true" />{{ live }} playing
-                            </Badge>
-                            <Badge v-if="game.visibility === 'draft'" variant="secondary">Draft</Badge>
-                            <Badge v-else-if="!game.app.verified" variant="secondary">New</Badge>
-                            <Badge v-if="game.offline" variant="outline" class="bg-background/70">offline?</Badge>
+                <PnxGameTrailer v-if="video" :video="video" :name="game.name" :cover="game.cover" />
+                <img v-else-if="hasMedia" ref="cover" :src="game.cover!" alt="" class="aspect-video w-full object-cover" @error="coverBroken = true">
+                <div class="flex flex-col gap-5 p-5 sm:p-8" :class="hasMedia ? 'lg:p-7' : 'sm:flex-row sm:items-center'">
+                    <div class="flex min-w-0 flex-1 items-start gap-4 sm:gap-5" :class="hasMedia ? 'lg:flex-col' : 'sm:items-center'">
+                        <PnxGameIcon :icon="game.icon" :accent="accent" :name="game.name" size="lg" />
+                        <div class="min-w-0 flex-1 space-y-1.5">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h1 class="text-3xl sm:text-4xl">{{ game.name }}</h1>
+                                <PnxHotBadge v-if="game.hot" />
+                                <Badge v-if="live" variant="outline" class="gap-1.5 bg-background/70" :title="`${live} playing now`">
+                                    <span class="size-1.5 rounded-full bg-emerald-400 motion-safe:animate-pulse" aria-hidden="true" />{{ live }} playing
+                                </Badge>
+                                <Badge v-if="game.visibility === 'draft'" variant="secondary">Draft</Badge>
+                                <Badge v-else-if="!game.app.verified" variant="secondary">New</Badge>
+                                <Badge v-if="game.offline" variant="outline" class="bg-background/70">offline?</Badge>
+                            </div>
+                            <p v-if="game.tagline" class="text-muted-foreground">{{ game.tagline }}</p>
+                            <PnxGameMaker :app="game.app" class="pt-1" />
                         </div>
-                        <p v-if="game.tagline" class="text-muted-foreground">{{ game.tagline }}</p>
-                        <PnxGameMaker :app="game.app" class="pt-1" />
                     </div>
-                    <div class="flex flex-col gap-2 sm:items-end">
+                    <div class="flex flex-col gap-2" :class="hasMedia ? '' : 'sm:items-end'">
                         <Button variant="chunky" size="lg" as-child>
                             <Link :href="loggedIn ? `/play/${game.slug}` : withRedirect('/login', `/play/${game.slug}`)"><Play /> Play</Link>
                         </Button>
-                        <p v-if="!loggedIn" class="text-xs text-muted-foreground">Sign in to play</p>
+                        <p v-if="!loggedIn" class="text-xs text-muted-foreground" :class="hasMedia ? 'text-center' : ''">Sign in to play</p>
                     </div>
                 </div>
             </section>

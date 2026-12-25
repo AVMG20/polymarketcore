@@ -90,7 +90,6 @@ const revealKeyOpen = computed({
 
 // Game editing
 const editingGame = ref<OwnedGame | null>(null)
-const brokenCovers = reactive<Record<string, boolean>>({})
 
 async function toggleVisibility(game: OwnedGame) {
     const next = game.visibility === 'public' ? 'draft' : 'public'
@@ -100,7 +99,6 @@ async function toggleVisibility(game: OwnedGame) {
 async function saveGame(slug: string, payload: UpdateOwnGamePayload) {
     const updated = await updateGame(slug, payload)
     if (updated) {
-        delete brokenCovers[slug]
         editingGame.value = null
     }
 }
@@ -224,25 +222,13 @@ async function saveGame(slug: string, payload: UpdateOwnGamePayload) {
                         :key="g.slug"
                         class="flex flex-col overflow-hidden rounded-2xl border bg-card"
                     >
-                        <!-- Mini banner -->
-                        <div
-                            class="relative h-20 overflow-hidden"
-                            :style="{ background: `linear-gradient(135deg, color-mix(in oklch, ${gameAccent(g)} 42%, var(--card)), color-mix(in oklch, ${gameAccent(g)} 12%, var(--card)))` }"
-                        >
-                            <img
-                                v-if="g.cover && !brokenCovers[g.slug]"
-                                :src="g.cover"
-                                alt=""
-                                class="absolute inset-0 size-full object-cover"
-                                loading="lazy"
-                                @error="brokenCovers[g.slug] = true"
-                            >
+                        <PnxGameBanner :cover="g.cover" :video="g.video" :accent="gameAccent(g)" class="h-32">
                             <div class="absolute right-2.5 top-2.5 flex flex-wrap justify-end gap-1.5">
                                 <Badge :variant="g.visibility === 'public' ? 'default' : 'secondary'">
                                     {{ g.visibility === 'public' ? 'Public' : 'Draft' }}
                                 </Badge>
                             </div>
-                        </div>
+                        </PnxGameBanner>
 
                         <div class="-mt-6 flex flex-1 flex-col gap-3 px-4 pb-4">
                             <div class="flex items-end gap-3">

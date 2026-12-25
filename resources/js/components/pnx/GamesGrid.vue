@@ -180,7 +180,7 @@ onBeforeUnmount(stopDrag)
 <template>
     <div class="space-y-8">
         <div v-if="pending" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
-            <Skeleton v-for="i in 3" :key="i" class="h-52 rounded-2xl" />
+            <Skeleton v-for="i in 3" :key="i" class="h-80 rounded-2xl" />
         </div>
         <PnxStateBlock v-else-if="error" :icon="Gamepad2" tone="error" title="Couldn't load the games">
             <Button variant="outline" @click="$emit('retry')">Try again</Button>

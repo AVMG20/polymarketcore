@@ -22,7 +22,7 @@ const glyph = computed(() => ({ xs: 'size-3', sm: 'size-4.5', md: 'size-6', lg: 
 
 <template>
     <span
-        class="inline-flex shrink-0 items-center justify-center overflow-hidden text-white"
+        class="inline-flex shrink-0 items-center justify-center overflow-hidden align-top text-white"
         :class="box"
         :style="{ background: `linear-gradient(145deg, color-mix(in oklch, ${accent} 80%, white), ${accent})` }"
     >

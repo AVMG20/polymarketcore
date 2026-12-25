@@ -11,6 +11,7 @@ function game(overrides: Partial<GameSummary> & { slug: string, ownerId?: string
         playPath: '/',
         icon: null,
         cover: null,
+        video: null,
         accent: null,
         position: 0,
         visibility: 'public',

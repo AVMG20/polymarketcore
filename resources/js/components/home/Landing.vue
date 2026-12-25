@@ -123,7 +123,7 @@ const fadeMask = computed(() => (canNext.value ? 'linear-gradient(to right, blac
             </div>
 
             <div v-if="pending && !games.length" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
-                <Skeleton v-for="i in 3" :key="i" class="h-56 rounded-2xl" />
+                <Skeleton v-for="i in 3" :key="i" class="h-64 rounded-2xl" />
             </div>
 
             <div
