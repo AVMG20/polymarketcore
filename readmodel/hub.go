@@ -54,12 +54,13 @@ type ShowcaseGame struct {
 	Tagline *string `json:"tagline"`
 	Icon    *string `json:"icon"`
 	Cover   *string `json:"cover"`
+	Video   *string `json:"video"`
 	Accent  *string `json:"accent"`
 }
 
 // Showcase lists the public verified games for the signed-out landing page.
 func Showcase(ctx context.Context) ([]ShowcaseGame, error) {
-	return db.Select[ShowcaseGame](ctx, `select g.slug, g.name, g.tagline, g.icon, g.cover, g.accent from games g join apps a on a.id = g.app_id
+	return db.Select[ShowcaseGame](ctx, `select g.slug, g.name, g.tagline, g.icon, g.cover, g.video, g.accent from games g join apps a on a.id = g.app_id
 		where g.retired_at is null and a.status = 'active' and g.visibility = 'public' and a.verified
 		order by g.position asc, g.created_at desc, g.name asc`)
 }
@@ -104,6 +105,7 @@ type GameSummary struct {
 	PlayPath    string      `json:"playPath"`
 	Icon        *string     `json:"icon"`
 	Cover       *string     `json:"cover"`
+	Video       *string     `json:"video"`
 	Accent      *string     `json:"accent"`
 	Position    int         `json:"position"`
 	Visibility  string      `json:"visibility"`
@@ -213,7 +215,7 @@ func Games(ctx context.Context, viewer *Viewer, filter GameFilter) ([]GameSummar
 		summary := GameSummary{
 			CreatedAt: jsjson.Time{Time: r.CreatedAt}, Players: players, PlaySeconds: play[r.Slug], Hot: hot[r.Slug],
 			Slug: r.Slug, Name: r.Name, Tagline: r.Tagline, Description: r.Description, PlayPath: r.PlayPath,
-			Icon: r.Icon, Cover: r.Cover, Accent: r.Accent, Position: r.Position, Visibility: r.Visibility,
+			Icon: r.Icon, Cover: r.Cover, Video: r.Video, Accent: r.Accent, Position: r.Position, Visibility: r.Visibility,
 			Counts:  registry.GameCounts(r.Visibility, r.RetiredAt, r.AppStatus, r.AppVerified),
 			Offline: registry.Offline(r.AppLastSeenAt, now),
 			App:     GameApp{ID: r.AppID, Name: r.AppName, Origin: registry.Origin(r.AppBaseURL), Verified: r.AppVerified, RepoURL: r.AppRepoURL, Owner: owner},

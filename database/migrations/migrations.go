@@ -4,4 +4,5 @@ import "go.laravel.com/db"
 
 var All = []db.Migration{
 	{Name: "2026_12_06_000000_create_hub_tables", Run: createHubTables},
+	{Name: "2026_12_25_120000_add_video_to_games", Run: addVideoToGames},
 }

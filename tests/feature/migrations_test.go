@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 
+	"app/database/migrations"
 	"app/support/random"
 	"app/tests"
 )
@@ -110,7 +111,7 @@ func TestTheBaselineChangesNothingOnAFullyMigratedDrizzleDatabase(t *testing.T) 
 	tests.Equal(t, schemaFingerprint(t, ctx), before, "schema and rows")
 	ran, err := db.SelectOne[int](ctx, `select count(*)::int from migrations`)
 	tests.NoErr(t, err)
-	tests.Equal(t, ran, 1, "recorded migrations")
+	tests.Equal(t, ran, len(migrations.All), "recorded migrations")
 	drizzleRows, err := db.SelectOne[int](ctx, `select count(*)::int from drizzle.__drizzle_migrations`)
 	tests.NoErr(t, err)
 	tests.Equal(t, drizzleRows, 11, "drizzle history")

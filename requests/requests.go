@@ -621,6 +621,23 @@ func imageField(v check.Value, field string) (*string, error) {
 	return &s, nil
 }
 
+// videoField checks a trailer: a YouTube link or an .mp4 or .webm URL.
+func videoField(v check.Value) (*string, error) {
+	if v.Undefined() || v.IsNull() {
+		return nil, nil
+	}
+	s, err := v.String("")
+	if err != nil {
+		return nil, err
+	}
+	href, problem := appurls.VideoURL(s, "video")
+	if problem != "" {
+		return nil, check.Fail(v.Path, problem)
+	}
+
+	return &href, nil
+}
+
 func parseManifestGame(v check.Value) (registry.ManifestGame, error) {
 	o, err := v.Object("")
 	if err != nil {
@@ -651,6 +668,9 @@ func parseManifestGame(v check.Value) (registry.ManifestGame, error) {
 		return g, err
 	}
 	if g.Cover, err = imageField(o.Field("cover"), "cover"); err != nil {
+		return g, err
+	}
+	if g.Video, err = videoField(o.Field("video")); err != nil {
 		return g, err
 	}
 	if g.Accent, err = o.Field("accent").NullishString("", check.Matches(accentPattern).Msg("accent must be a hex colour like #e0a100")); err != nil {
@@ -714,6 +734,7 @@ type OwnedGame struct {
 	PlayPath    *string
 	Icon        **string
 	Cover       **string
+	Video       **string
 	Accent      **string
 	Visibility  string
 }
@@ -784,6 +805,13 @@ func ParseOwnedGame(body any) (OwnedGame, error) {
 	if g.Cover, err = image("cover"); err != nil {
 		return g, err
 	}
+	if v := o.Field("video"); !v.Undefined() {
+		video, err := videoField(emptyToNull(v))
+		if err != nil {
+			return g, err
+		}
+		g.Video = &video
+	}
 	if v := o.Field("accent"); !v.Undefined() {
 		accent, err := emptyToNull(v).NullishString("", check.Matches(accentPattern).Msg("accent must be a hex colour like #e0a100"))
 		if err != nil {
@@ -794,7 +822,7 @@ func ParseOwnedGame(body any) (OwnedGame, error) {
 	if g.Visibility, err = o.Field("visibility").OptionalEnum("visibility must be 'draft' or 'public'", "draft", "public"); err != nil {
 		return g, err
 	}
-	if g.Name == nil && g.Tagline == nil && g.Description == nil && g.PlayPath == nil && g.Icon == nil && g.Cover == nil && g.Accent == nil && g.Visibility == "" {
+	if g.Name == nil && g.Tagline == nil && g.Description == nil && g.PlayPath == nil && g.Icon == nil && g.Cover == nil && g.Video == nil && g.Accent == nil && g.Visibility == "" {
 		return g, check.Fail("", "Send at least one field to update")
 	}
 

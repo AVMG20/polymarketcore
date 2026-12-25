@@ -134,6 +134,7 @@ func TestTheOwnerEditsTheirGameAndOthersOrRetiredGamesAreBlocked(t *testing.T) {
 		"playPath":    "/play",
 		"icon":        "lucide:rocket",
 		"cover":       "https://example.com/banner.png",
+		"video":       "https://youtu.be/cuH7JPnvHY0",
 		"accent":      "#7c5cff",
 		"visibility":  "draft",
 	}).AssertOK().JSON[ownedGameResponse]().Game
@@ -144,6 +145,7 @@ func TestTheOwnerEditsTheirGameAndOthersOrRetiredGamesAreBlocked(t *testing.T) {
 	tests.Equal(t, updated.PlayPath, "/play")
 	tests.Equal(t, deref(updated.Icon), "lucide:rocket")
 	tests.Equal(t, deref(updated.Cover), "https://example.com/banner.png")
+	tests.Equal(t, deref(updated.Video), "https://youtu.be/cuH7JPnvHY0")
 	tests.Equal(t, deref(updated.Accent), "#7c5cff")
 	tests.Equal(t, updated.Visibility, "draft")
 	tests.Equal(t, updated.Counts, false)

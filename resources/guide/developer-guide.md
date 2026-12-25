@@ -47,7 +47,7 @@ curl -s -X PUT $HUB/api/v1/manifest -H "Authorization: Bearer $KEY" -H 'Content-
   "repoUrl": "https://github.com/me/my-game",
   "games": [{
     "slug": "my-game", "name": "My Game", "tagline": "One line", "playPath": "/",
-    "icon": "lucide:sparkles", "cover": null, "accent": "#7c5cff", "visibility": "draft",
+    "icon": "lucide:sparkles", "cover": null, "video": null, "accent": "#7c5cff", "visibility": "draft",
     "stars": [
       { "key": "level-1", "name": "Rookie", "description": "Win 1 round" },
       { "key": "level-2", "name": "Regular", "description": "Win 10 rounds" },
@@ -242,7 +242,8 @@ your code (`https://github.com/me/my-game`), shown with your name on your game p
 
 - **Game**: `slug` (`[a-z0-9-]{2,40}`, globally unique, first app to claim it owns it; `admin`, `daily`
   and `welcome` are reserved), `name`, `tagline?`, `description?` (Markdown), `playPath` (starts with `/`,
-  no `#`), `icon?` (https image or `lucide:name`), `cover?` (https image), `accent?` (`#rrggbb`),
+  no `#`), `icon?` (https image or `lucide:name`), `cover?` (https image), `video?` (trailer: YouTube link or https `.mp4`/`.webm`; a `?t=30` start time is
+  where the preview on the game card begins), `accent?` (`#rrggbb`),
   `visibility?` (`draft`|`public`; default `draft` for unverified apps, `public` for verified ones), `stars?`
   (0-10 `{ key, name, description? }`, optional — up to the human: bigger games usually have up to 10, smaller games fewer or `[]`; entry n names level n and the count is the game's max level). Games or stars missing from a later manifest are retired, never deleted.
 - **manifest `repoUrl`**: optional, the same field as on the app. Omitted leaves the app's repo URL as it is; `null` clears it.

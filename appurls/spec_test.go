@@ -72,6 +72,34 @@ func TestImageURLs(t *testing.T) {
 	}
 }
 
+func TestVideoURLs(t *testing.T) {
+	for _, good := range []string{
+		"https://youtu.be/cuH7JPnvHY0?t=7",
+		"https://www.youtube.com/watch?v=cuH7JPnvHY0&t=7s",
+		"https://m.youtube.com/watch?v=cuH7JPnvHY0",
+		"https://www.youtube.com/shorts/cuH7JPnvHY0",
+		"https://www.youtube-nocookie.com/embed/cuH7JPnvHY0",
+		"https://cdn.x.com/trailer.mp4?v=2",
+		"http://localhost:3300/trailer.webm",
+	} {
+		if got, problem := VideoURL(good, "video"); problem != "" || got != good {
+			t.Errorf("%s: %q %q", good, got, problem)
+		}
+	}
+	for bad, want := range map[string]string{
+		"https://www.youtube.com/@avmg5388":    "one YouTube video",
+		"https://youtu.be/short":               "one YouTube video",
+		"https://youtube.com.evil.com/embed/x": "YouTube link",
+		"https://vimeo.com/123":                "YouTube link",
+		"http://cdn.x.com/trailer.mp4":         "https",
+		"javascript:alert(1)":                  "http or https",
+	} {
+		if _, problem := VideoURL(bad, "video"); !strings.Contains(problem, want) {
+			t.Errorf("%s: %q", bad, problem)
+		}
+	}
+}
+
 func TestRepoURLsAreHTTPSOnly(t *testing.T) {
 	good := map[string]string{
 		"https://github.com/me/my-game":                  "https://github.com/me/my-game",

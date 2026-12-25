@@ -1,11 +1,12 @@
 // Package appurls validates an app's base URL, return URL prefixes, repo URL
-// and image URLs, and checks flow B return URLs against the prefixes. Errors
+// image and video URLs, and checks flow B return URLs against the prefixes. Errors
 // say what to fix (the reader is often a coding agent), and URLs are
 // normalised as the browser's URL class does.
 package appurls
 
 import (
 	"fmt"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -144,6 +145,46 @@ func ImageURL(raw any, field string) (string, string) {
 	}
 	if u.Scheme == "http" && !IsLocalHost(u.Host) {
 		return "", field + " must be an https URL (http is only allowed for localhost)"
+	}
+
+	return u.Href(), ""
+}
+
+var (
+	youTubeID   = regexp.MustCompile(`^[A-Za-z0-9_-]{11}$`)
+	youTubePath = regexp.MustCompile(`^/(?:embed|shorts|live)/([^/]+)/?$`)
+	videoFile   = regexp.MustCompile(`(?i)\.(mp4|webm)$`)
+)
+
+// VideoURL checks a trailer URL: a YouTube video, or an .mp4 or .webm file under the image rules.
+// resources/js/shared/game-video.ts reads the same forms.
+func VideoURL(raw any, field string) (string, string) {
+	const example = "https://youtu.be/dQw4w9WgXcQ"
+	u, problem := parse(raw, field, Rules{}, true, example)
+	if problem != "" {
+		return "", problem
+	}
+	if u.Scheme == "http" && !IsLocalHost(u.Host) {
+		return "", field + " must be an https URL (http is only allowed for localhost)"
+	}
+	id, isYouTube := "", true
+	switch strings.TrimPrefix(strings.TrimPrefix(u.Host, "www."), "m.") {
+	case "youtu.be":
+		id = strings.Trim(u.Path, "/")
+	case "youtube.com", "youtube-nocookie.com":
+		if m := youTubePath.FindStringSubmatch(u.Path); m != nil {
+			id = m[1]
+		} else if query, err := url.ParseQuery(u.Query); err == nil && u.Path == "/watch" {
+			id = query.Get("v")
+		}
+	default:
+		isYouTube = false
+	}
+	if isYouTube && !youTubeID.MatchString(id) {
+		return "", field + " must link to one YouTube video, like " + example
+	}
+	if !isYouTube && !videoFile.MatchString(u.Path) {
+		return "", field + " must be a YouTube link like " + example + " or an .mp4 or .webm URL"
 	}
 
 	return u.Href(), ""

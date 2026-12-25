@@ -75,6 +75,7 @@ type Game struct {
 	PlayPath    string     `json:"playPath"`
 	Icon        *string    `json:"icon"`
 	Cover       *string    `json:"cover"`
+	Video       *string    `json:"video"`
 	Accent      *string    `json:"accent"`
 	Position    int        `json:"position"`
 	Visibility  string     `json:"visibility"`
@@ -84,7 +85,7 @@ type Game struct {
 }
 
 // GameColumns selects a Game.
-const GameColumns = `g.slug, g.app_id, g.name, g.tagline, g.description, g.play_path, g.icon, g.cover, g.accent, g.position,
+const GameColumns = `g.slug, g.app_id, g.name, g.tagline, g.description, g.play_path, g.icon, g.cover, g.video, g.accent, g.position,
 	g.visibility, g.retired_at, g.created_at, g.updated_at`
 
 // GameStar is level `position` (1-10) of a game. Retired, never deleted.

@@ -384,6 +384,17 @@
               }
             ]
           },
+          "video": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Trailer: YouTube link, or https .mp4/.webm URL. A start time (?t=30) is where the preview on the game card begins"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "accent": {
             "anyOf": [
               {

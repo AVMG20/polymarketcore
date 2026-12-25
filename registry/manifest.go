@@ -34,6 +34,7 @@ type ManifestGame struct {
 	PlayPath    string
 	Icon        *string
 	Cover       *string
+	Video       *string
 	Accent      *string
 	// Visibility is "" when omitted: draft for unverified apps, public for verified ones.
 	Visibility string
@@ -85,13 +86,13 @@ func ApplyManifest(ctx context.Context, appID string, m Manifest) ([]ManifestGam
 			if visibility == "" {
 				visibility = defaultVisibility
 			}
-			res, err := db.Exec(ctx, `insert into games (slug, app_id, name, tagline, description, play_path, icon, cover, accent, position, visibility, retired_at)
-				values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, null)
+			res, err := db.Exec(ctx, `insert into games (slug, app_id, name, tagline, description, play_path, icon, cover, video, accent, position, visibility, retired_at)
+				values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, null)
 				on conflict (slug) do update set name = excluded.name, tagline = excluded.tagline, description = excluded.description,
-					play_path = excluded.play_path, icon = excluded.icon, cover = excluded.cover, accent = excluded.accent,
+					play_path = excluded.play_path, icon = excluded.icon, cover = excluded.cover, video = excluded.video, accent = excluded.accent,
 					position = excluded.position, visibility = excluded.visibility, retired_at = null, updated_at = now()
 				where games.app_id = excluded.app_id`,
-				game.Slug, appID, game.Name, game.Tagline, game.Description, game.PlayPath, game.Icon, game.Cover, game.Accent, i, visibility)
+				game.Slug, appID, game.Name, game.Tagline, game.Description, game.PlayPath, game.Icon, game.Cover, game.Video, game.Accent, i, visibility)
 			if err != nil {
 				return nil, err
 			}
@@ -184,6 +185,7 @@ type OwnedGame struct {
 	PlayPath    string          `json:"playPath"`
 	Icon        *string         `json:"icon"`
 	Cover       *string         `json:"cover"`
+	Video       *string         `json:"video"`
 	Accent      *string         `json:"accent"`
 	Retired     bool            `json:"retired"`
 	PlayURL     string          `json:"playUrl"`
@@ -230,7 +232,7 @@ func OwnedGames(ctx context.Context, appID, hubURL string) ([]OwnedGame, error) 
 	for _, g := range games {
 		owned := OwnedGame{
 			Slug: g.Slug, Name: g.Name, Tagline: g.Tagline, Description: g.Description, PlayPath: g.PlayPath,
-			Icon: g.Icon, Cover: g.Cover, Accent: g.Accent, Retired: g.RetiredAt != nil, PlayURL: hubURL + "/play/" + g.Slug,
+			Icon: g.Icon, Cover: g.Cover, Video: g.Video, Accent: g.Accent, Retired: g.RetiredAt != nil, PlayURL: hubURL + "/play/" + g.Slug,
 			Visibility: g.Visibility, Counts: app != nil && GameCounts(g.Visibility, g.RetiredAt, app.Status, app.Verified),
 			Stars: []DeveloperStar{},
 		}
@@ -271,6 +273,7 @@ type GameChanges struct {
 	PlayPath    *string
 	Icon        **string
 	Cover       **string
+	Video       **string
 	Accent      **string
 	Visibility  string
 }
@@ -284,7 +287,7 @@ func UpdateGame(ctx context.Context, appID, slug string, c GameChanges) error {
 	if c.Name != nil {
 		add("name", *c.Name)
 	}
-	for column, value := range map[string]**string{"tagline": c.Tagline, "description": c.Description, "icon": c.Icon, "cover": c.Cover, "accent": c.Accent} {
+	for column, value := range map[string]**string{"tagline": c.Tagline, "description": c.Description, "icon": c.Icon, "cover": c.Cover, "video": c.Video, "accent": c.Accent} {
 		if value != nil {
 			add(column, *value)
 		}

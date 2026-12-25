@@ -156,7 +156,7 @@ func RotateKey(r *web.Request) *web.Response {
 	}{info, key})
 }
 
-// UpdateGame changes one of the app's games (visibility, name, tagline, description, icon, cover, accent, playPath).
+// UpdateGame changes one of the app's games (visibility, name, tagline, description, icon, cover, video, accent, playPath).
 func UpdateGame(r *web.Request) *web.Response {
 	u, err := access.User(r)
 	if err != nil {
@@ -186,7 +186,7 @@ func UpdateGame(r *web.Request) *web.Response {
 		return web.Fail(apierr.BadRequest(fmt.Sprintf("Game %s is retired and cannot be edited", slug)))
 	}
 	if err := registry.UpdateGame(r, id, slug, registry.GameChanges{Name: body.Name, Tagline: body.Tagline, Description: body.Description,
-		PlayPath: body.PlayPath, Icon: body.Icon, Cover: body.Cover, Accent: body.Accent, Visibility: body.Visibility}); err != nil {
+		PlayPath: body.PlayPath, Icon: body.Icon, Cover: body.Cover, Video: body.Video, Accent: body.Accent, Visibility: body.Visibility}); err != nil {
 		return web.Fail(err)
 	}
 	// Draft to public on an active verified app: pay pending personal-best bounties once.
