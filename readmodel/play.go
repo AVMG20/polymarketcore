@@ -21,31 +21,13 @@ const (
 	HotMinPlayers = 3
 )
 
-// WeekPlaySeconds is seconds played per game over the last 7 days (the popular sort).
-func WeekPlaySeconds(ctx context.Context, slugs []string) (map[string]int, error) {
-	out := map[string]int{}
-	if len(slugs) == 0 {
-		return out, nil
-	}
-	type row struct {
-		Game    string
-		Seconds int
-	}
-	rows, err := db.Select[row](ctx, `select game, coalesce(sum(active_seconds), 0)::int as seconds from play_sessions
-		where game in (?) and started_at >= now() - interval '7 days' group by game`, db.In(slugs))
-	for _, r := range rows {
-		out[r.Game] = r.Seconds
-	}
-
-	return out, err
-}
-
-// HotGames are the most played games of the last day, above both floors.
+// HotGames are the most played games of the last day, above both floors (the
+// maker's own play doesn't count).
 // Only listed games compete, so the label is the same for every viewer.
 func HotGames(ctx context.Context) (map[string]bool, error) {
 	slugs, err := db.Select[string](ctx, `select ps.game from play_sessions ps
 		join games g on g.slug = ps.game join apps a on a.id = g.app_id
-		where ps.ended_at >= now() - interval '1 day' and ps.active_seconds > 0
+		where ps.ended_at >= now() - interval '1 day' and ps.active_seconds > 0 and ps.user_id is distinct from a.owner_user_id
 			and g.visibility = 'public' and g.retired_at is null and a.verified and a.status = 'active'
 		group by ps.game
 		having sum(ps.active_seconds) >= ? and count(distinct ps.user_id) >= ?

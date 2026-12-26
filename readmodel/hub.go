@@ -4,8 +4,10 @@
 package readmodel
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -58,11 +60,18 @@ type ShowcaseGame struct {
 	Accent  *string `json:"accent"`
 }
 
-// Showcase lists the public verified games for the signed-out landing page.
+// Showcase lists the public verified games for the signed-out landing page, most popular first.
 func Showcase(ctx context.Context) ([]ShowcaseGame, error) {
-	return db.Select[ShowcaseGame](ctx, `select g.slug, g.name, g.tagline, g.icon, g.cover, g.video, g.accent from games g join apps a on a.id = g.app_id
-		where g.retired_at is null and a.status = 'active' and g.visibility = 'public' and a.verified
-		order by g.position asc, g.created_at desc, g.name asc`)
+	games, err := Games(ctx, nil, GameFilter{})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]ShowcaseGame, len(games))
+	for i, g := range games {
+		out[i] = ShowcaseGame{Slug: g.Slug, Name: g.Name, Tagline: g.Tagline, Icon: g.Icon, Cover: g.Cover, Video: g.Video, Accent: g.Accent}
+	}
+
+	return out, nil
 }
 
 // StarLevel is level n of a game.
@@ -97,6 +106,7 @@ type GameSummary struct {
 	CreatedAt   jsjson.Time `json:"createdAt"`
 	Players     int         `json:"players"`
 	PlaySeconds int         `json:"playSeconds"`
+	WeekPlayers int         `json:"weekPlayers"`
 	Hot         bool        `json:"hot"`
 	Slug        string      `json:"slug"`
 	Name        string      `json:"name"`
@@ -115,6 +125,10 @@ type GameSummary struct {
 	Stars       []StarLevel `json:"stars"`
 	MaxStars    int         `json:"maxStars"`
 	Me          *MyLevel    `json:"me"`
+	// PlayedAt is when the viewer last had the game open.
+	PlayedAt *jsjson.Time `json:"playedAt"`
+
+	popularity float64
 }
 
 // GameFilter narrows Games to one game or one owner's games.
@@ -128,6 +142,7 @@ type gameRow struct {
 	AppName       string     `db:"app_name"`
 	AppBaseURL    string     `db:"app_base_url"`
 	AppVerified   bool       `db:"app_verified"`
+	AppVerifiedAt *time.Time `db:"app_verified_at"`
 	AppStatus     string     `db:"app_status"`
 	AppRepoURL    *string    `db:"app_repo_url"`
 	AppLastSeenAt *time.Time `db:"app_last_seen_at"`
@@ -139,7 +154,8 @@ type gameRow struct {
 }
 
 // Games lists the games of active apps that aren't retired, as listedTo
-// allows: verified apps first, then the viewer's own unverified ones.
+// allows: verified apps first, then the viewer's own unverified ones, each
+// most popular first (see popularity).
 func Games(ctx context.Context, viewer *Viewer, filter GameFilter) ([]GameSummary, error) {
 	visible, args := listedTo(viewer)
 	where := []string{"g.retired_at is null", "a.status = 'active'", visible}
@@ -149,11 +165,11 @@ func Games(ctx context.Context, viewer *Viewer, filter GameFilter) ([]GameSummar
 	if filter.OwnerID != "" {
 		where, args = append(where, "a.owner_user_id = ?"), append(args, filter.OwnerID)
 	}
-	rows, err := db.Select[gameRow](ctx, `select `+models.GameColumns+`, a.name as app_name, a.base_url as app_base_url, a.verified as app_verified,
+	rows, err := db.Select[gameRow](ctx, `select `+models.GameColumns+`, a.name as app_name, a.base_url as app_base_url, a.verified as app_verified, a.verified_at as app_verified_at,
 		a.status as app_status, a.repo_url as app_repo_url, a.last_seen_at as app_last_seen_at,
 		o.id as owner_id, o.name as owner_name, o.image as owner_image, o.emblem as owner_emblem, o.prestige as owner_prestige
 		from games g join apps a on a.id = g.app_id left join "user" o on o.id = a.owner_user_id
-		where `+strings.Join(where, " and ")+` order by a.verified desc, g.position asc, g.name asc`, args...)
+		where `+strings.Join(where, " and ")+` order by a.verified desc, g.created_at desc, g.name asc`, args...)
 	if err != nil || len(rows) == 0 {
 		return []GameSummary{}, err
 	}
@@ -183,9 +199,31 @@ func Games(ctx context.Context, viewer *Viewer, filter GameFilter) ([]GameSummar
 			mine[m.Game] = m
 		}
 	}
-	play, err := WeekPlaySeconds(ctx, slugs)
+	playedAt := map[string]time.Time{}
+	if viewer != nil {
+		type playedRow struct {
+			Game string
+			At   time.Time
+		}
+		played, err := db.Select[playedRow](ctx, `select game, max(ended_at) as at from play_sessions where user_id = ? and game in (?) group by game`, viewer.ID, db.In(slugs))
+		if err != nil {
+			return nil, err
+		}
+		for _, p := range played {
+			playedAt[p.Game] = p.At
+		}
+	}
+	week, err := registry.PlayedThisWeek(ctx, slugs)
 	if err != nil {
 		return nil, err
+	}
+	scores, err := playScores(ctx)
+	if err != nil {
+		return nil, err
+	}
+	top := 0.0
+	for _, slug := range slugs {
+		top = max(top, scores[slug])
 	}
 	hot, err := HotGames(ctx)
 	if err != nil {
@@ -213,7 +251,7 @@ func Games(ctx context.Context, viewer *Viewer, filter GameFilter) ([]GameSummar
 			owner = &PlayerRef{ID: *r.OwnerID, Name: deref(r.OwnerName), Image: r.OwnerImage, Emblem: r.OwnerEmblem, Prestige: derefInt(r.OwnerPrestige)}
 		}
 		summary := GameSummary{
-			CreatedAt: jsjson.Time{Time: r.CreatedAt}, Players: players, PlaySeconds: play[r.Slug], Hot: hot[r.Slug],
+			CreatedAt: jsjson.Time{Time: r.CreatedAt}, Players: players, PlaySeconds: week[r.Slug].Seconds, WeekPlayers: week[r.Slug].Players, Hot: hot[r.Slug],
 			Slug: r.Slug, Name: r.Name, Tagline: r.Tagline, Description: r.Description, PlayPath: r.PlayPath,
 			Icon: r.Icon, Cover: r.Cover, Video: r.Video, Accent: r.Accent, Position: r.Position, Visibility: r.Visibility,
 			Counts:  registry.GameCounts(r.Visibility, r.RetiredAt, r.AppStatus, r.AppVerified),
@@ -224,8 +262,27 @@ func Games(ctx context.Context, viewer *Viewer, filter GameFilter) ([]GameSummar
 		if m, ok := mine[r.Slug]; ok {
 			summary.Me = &MyLevel{Stars: m.Stars, Best: m.BestStars, Paid: m.PaidBest}
 		}
+		if at, ok := playedAt[r.Slug]; ok {
+			summary.PlayedAt = &jsjson.Time{Time: at}
+		}
+		listed := r.CreatedAt
+		if r.AppVerifiedAt != nil && r.AppVerifiedAt.After(listed) {
+			listed = *r.AppVerifiedAt
+		}
+		summary.popularity = popularity(scores[r.Slug], top, listed, summary.Offline, now)
 		out = append(out, summary)
 	}
+	slices.SortStableFunc(out, func(a, b GameSummary) int {
+		if a.App.Verified != b.App.Verified {
+			if a.App.Verified {
+				return -1
+			}
+
+			return 1
+		}
+
+		return cmp.Compare(b.popularity, a.popularity)
+	})
 
 	return out, nil
 }
