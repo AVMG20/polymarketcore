@@ -25,6 +25,8 @@ the hub, spends players' gems and optionally reports each player's **star level*
   per `spendId`, never once per call.
 - Every star set MUST carry a `seq` that increases with every change for that player and game.
 - Retry failed calls with the same idempotency key or seq; both calls are safe to repeat.
+- Games are **public by default**: leave `visibility` out of the manifest. Send `"visibility": "draft"` only when
+  the human explicitly asks to keep the game hidden, and tell them it is hidden when you do.
 - Price guide (players earn {{DAILY_GEMS}} gems a day): small boost 3-5 gems, meaningful unlock 30-70, never above ~200.
 
 ## 1. Set up, in this order
@@ -48,7 +50,7 @@ curl -s -X PUT $HUB/api/v1/manifest -H "Authorization: Bearer $KEY" -H 'Content-
   "repoUrl": "https://github.com/me/my-game",
   "games": [{
     "slug": "my-game", "name": "My Game", "tagline": "One line", "playPath": "/",
-    "icon": "lucide:sparkles", "cover": null, "video": null, "accent": "#7c5cff", "visibility": "draft",
+    "icon": "lucide:sparkles", "cover": null, "video": null, "accent": "#7c5cff",
     "stars": [
       { "key": "level-1", "name": "Rookie", "description": "Win 1 round" },
       { "key": "level-2", "name": "Regular", "description": "Win 10 rounds" },
@@ -56,7 +58,7 @@ curl -s -X PUT $HUB/api/v1/manifest -H "Authorization: Bearer $KEY" -H 'Content-
     ]
   }]
 }'
-# → { "games": [{ "slug": "my-game", "stars": 3, "visibility": "draft" }] }
+# → { "games": [{ "slug": "my-game", "stars": 3, "visibility": "public" }] }
 
 # 3. Check what the hub sees.
 curl -s $HUB/api/v1/developer/apps/my-game/games -H "Authorization: Bearer $DEV"
@@ -174,8 +176,17 @@ Serve game pages with `Content-Security-Policy: frame-ancestors 'self' {{HUB}}`.
 - [ ] A spend retried with the same `idempotencyKey` returns the same `spendId`, charges once and delivers once.
 - [ ] The game works with 0 gems; a 400 `Not enough gems` is shown to the player, not swallowed.
 - [ ] Star levels come from server state; an older `seq` returns `applied: false` and changes nothing.
+- [ ] The manifest answer says `"visibility": "public"` (unless the human asked for a draft), and the game has an
+      `icon`, a `tagline` and a `cover`: that is what players see in the list.
 - [ ] No `pnx_` or `pnxd_` secret appears in client code, URLs or logs.
-- [ ] Your app calls the hub (any call, or `GET /api/v1/ping`) at least daily, or the hub shows it as offline.
+- [ ] Your app calls the hub (any call, or `GET /api/v1/ping`) at least daily, or the hub shows it as offline
+      and ranks it lower.
+
+Then tell the human:
+
+- the game's page, `{{HUB}}/games/{slug}`, and where they manage it, `{{HUB}}/settings/developer`;
+- that an admin still has to verify a new app before other players see its games (section 6). There is nothing to
+  submit: public games of unverified apps show up in the admins' review list by themselves.
 
 ## 4. How players reach your game
 
@@ -244,13 +255,17 @@ your code (`https://github.com/me/my-game`), shown with your name on your game p
 - **Game**: `slug` (`[a-z0-9-]{2,40}`, globally unique, first app to claim it owns it; `admin`, `daily`
   and `welcome` are reserved), `name`, `tagline?`, `description?` (Markdown), `playPath` (starts with `/`,
   no `#`), `icon?` (https image or `lucide:name`), `cover?` (https image), `video?` (trailer, see below), `accent?` (`#rrggbb`),
-  `visibility?` (`draft`|`public`; default `draft` for unverified apps, `public` for verified ones), `stars?`
+  `visibility?` (`public`|`draft`; leave it out: a new game is public, see section 6), `stars?`
   (0-10 `{ key, name, description? }`, optional — up to the human: bigger games usually have up to 10, smaller games fewer or `[]`; entry n names level n and the count is the game's max level). Games or stars missing from a later manifest are retired, never deleted.
 - **Trailer (`video`)**: a YouTube link (`watch`, `youtu.be`, Shorts) or an https URL ending in `.mp4` or `.webm`; 16:9 looks best.
   It plays muted in place of the banner on your game page, with controls for sound, and on your game card
   while the mouse is over it. A start time on a YouTube link (`?t=30`) is where the card preview begins; the game page
   always plays from the start. Set a `cover` too: it is the still image on cards and on phones. Without one, a
   YouTube trailer's thumbnail is used. Ask the human if they have a trailer. Send `video` in every manifest: leaving it out removes the trailer.
+- **Pushing again**: the hub compares each field with your previous manifest and writes only what changed. The human
+  can edit the name, tagline, description, art and visibility in the hub, and pushing the same manifest on every boot
+  leaves those edits alone. To change a field from your side, change its value in the manifest. `visibility` in the
+  answer is what the hub shows now, which can differ from what you sent.
 - **manifest `repoUrl`**: optional, the same field as on the app. Omitted leaves the app's repo URL as it is; `null` clears it.
 - **spend**: `amount` 1-100000 integer; `idempotencyKey` 8-100 chars. Same key + same params replays the
   original result without charging; different params → 409. Not enough gems → 400 `Not enough gems`.
@@ -265,13 +280,20 @@ your code (`https://github.com/me/my-game`), shown with your name on your game p
 
 ## 6. Verification, drafts and the economy
 
+- Games are **public** unless the manifest says otherwise. Don't use drafts as a safety net: an unverified app's games
+  are hidden from other players anyway, so a public game of a new app can't leak before an admin looked at it. A
+  draft, on the other hand, stays hidden after the app is verified, and people wonder why their game never shows up.
+
 - New apps are **unverified**. Their games are listed and playable only for the app owner (and admins) until a
   Polynux admin verifies the app; then its public games show up for everyone. Unverified stars don't count
   toward the leaderboard or titles, they pay no star bounties, and they may spend at most
   {{UNVERIFIED_DAILY_SPEND_CAP}} gems per player per day (Europe/Amsterdam; 400 beyond it). Levels and bests are
   stored; when a Polynux admin verifies the app, the earned bounties are paid once.
-- **Drafts** (`visibility: "draft"`) are visible and playable only by the app owner and admins. Use them while
-  building; push `"public"` when it's ready.
+- **Drafts** (`visibility: "draft"`) are visible and playable only by the app owner and admins, also after the app is
+  verified. Only for a game the human wants hidden; the human publishes it with one switch in `{{HUB}}/settings/developer`,
+  or push the manifest without `visibility`.
+- **Order**: the hub lists games by popularity: how many different players played lately, how long and on how many days
+  (recent days weigh more, your own play doesn't count). New games get a head start of a few days.
 - Only public, non-retired games of active, verified apps count toward totals and titles. A disabled app's
   stars drop out; nothing is deleted.
 - Players start with {{STARTER_GEMS}} gems and earn {{DAILY_GEMS}} a day (the unclaimed pile holds up to

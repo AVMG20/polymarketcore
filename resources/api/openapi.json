@@ -412,7 +412,7 @@
               "draft",
               "public"
             ],
-            "description": "Default draft for unverified apps, public for verified"
+            "description": "Leave it out: a new game is public, a known one keeps its visibility unless the previous manifest sent another value. Send draft only for a game its maker wants hidden."
           },
           "stars": {
             "type": "array",

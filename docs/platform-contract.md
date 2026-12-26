@@ -51,7 +51,8 @@ Price guide for apps (players earn 10 gems a day): small boost 3-5 gems, meaning
 - **What counts.** Only games that are `public`, not retired, of an `active` and verified app count toward
   totals and titles. A disabled app's stars drop out automatically; nothing is deleted.
 - **Drafts.** `visibility: 'draft'` games are visible and playable only by the app's owner and admins. The
-  manifest default is `draft` for unverified apps and `public` for verified ones.
+  manifest default is `public`: an unverified app's games are hidden from other players anyway, and show up for
+  everyone when an admin verifies the app. Send `draft` only for a game its maker wants hidden.
 - **Connections.** The hub records a connection (player, app) whenever it mints a launch token for that
   pair. `GET /players/:id`, `POST /gems/spend` and `PUT /stars` return 403 for players who never connected.
 - **Liveness.** Every `/api/v1` call marks the app as seen (`GET /api/v1/ping` exists for heartbeats). The
@@ -181,7 +182,12 @@ reaches it. `icon` and `cover` are https URLs (http only on localhost); `icon` m
 `video` is the trailer: a YouTube link or an https `.mp4`/`.webm` URL. It plays muted in place of the banner on
 the game page, and on game cards while the mouse is over them (from the link's start time, like `?t=30`).
 Without a `cover`, a YouTube trailer's thumbnail is used.
-`visibility` defaults to `draft` for unverified apps and `public` for verified ones.
+`visibility` defaults to `public`; `draft` hides the game from everyone but the app's owner and admins.
+
+The hub keeps the last manifest per game and, on the next push, writes only the fields whose value changed. The owner
+can edit a game in the hub (name, tagline, description, play path, icon, cover, video, accent, visibility), and an app
+that pushes the same manifest on every boot leaves those edits alone. Leaving out a field that was sent before counts as
+a change (for `visibility`: back to `public`). `visibility` in the response is the game's current one.
 Response: `{ games: [{ slug, stars: number, visibility }] }`.
 
 ### `GET /players/:playerId`

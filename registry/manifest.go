@@ -2,6 +2,7 @@ package registry
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -11,6 +12,7 @@ import (
 	"app/economy"
 	"app/models"
 	"app/support/apierr"
+	"app/support/jsjson"
 )
 
 // ReservedSlugs are the hub's own ledger categories: a game slug is a category
@@ -36,7 +38,7 @@ type ManifestGame struct {
 	Cover       *string
 	Video       *string
 	Accent      *string
-	// Visibility is "" when omitted: draft for unverified apps, public for verified ones.
+	// Visibility is "" when omitted: a new game is public, a known one stays as it is.
 	Visibility string
 	Stars      []ManifestStar
 }
@@ -55,8 +57,45 @@ type ManifestGameResult struct {
 	Visibility string `json:"visibility"`
 }
 
+// declared is what a manifest said about a game, as games.manifest keeps it.
+type declared struct {
+	Name        string  `json:"name"`
+	Tagline     *string `json:"tagline"`
+	Description *string `json:"description"`
+	PlayPath    string  `json:"playPath"`
+	Icon        *string `json:"icon"`
+	Cover       *string `json:"cover"`
+	Video       *string `json:"video"`
+	Accent      *string `json:"accent"`
+	Visibility  string  `json:"visibility,omitempty"`
+}
+
+// keepEdits is the update of one column: a value the app already declared
+// last time leaves the column (and an edit made in the hub) alone.
+func keepEdits(column, key string) string {
+	return fmt.Sprintf(`%[1]s = case when games.manifest is not null and games.manifest->>'%[2]s' is not distinct from excluded.manifest->>'%[2]s'
+		then games.%[1]s else excluded.%[1]s end`, column, key)
+}
+
+// upsertGame inserts a declared game or updates the fields whose declared
+// value changed. A game from before games.manifest existed keeps its
+// visibility: the hub can't tell whether its owner chose it.
+var upsertGame = `insert into games (slug, app_id, name, tagline, description, play_path, icon, cover, video, accent, position, visibility, manifest, retired_at)
+	values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, null)
+	on conflict (slug) do update set ` + strings.Join([]string{
+	keepEdits("name", "name"), keepEdits("tagline", "tagline"), keepEdits("description", "description"), keepEdits("play_path", "playPath"),
+	keepEdits("icon", "icon"), keepEdits("cover", "cover"), keepEdits("video", "video"), keepEdits("accent", "accent"),
+}, ", ") + `,
+		visibility = case when games.manifest is null or games.manifest->>'visibility' is not distinct from excluded.manifest->>'visibility'
+			then games.visibility else excluded.visibility end,
+		position = excluded.position, manifest = excluded.manifest, retired_at = null, updated_at = now()
+	where games.app_id = excluded.app_id
+	returning visibility`
+
 // ApplyManifest upserts an app's games and stars by slug and key, retires
 // whatever the manifest no longer lists, and sets the repo URL when sent.
+// Only values that differ from the app's previous manifest are written, so an
+// app that pushes the same manifest on every boot never undoes hub edits.
 // The upsert only updates a slug this app owns, so a slug taken by another
 // app (even one claimed a moment ago by a parallel call) returns no row: 403.
 func ApplyManifest(ctx context.Context, appID string, m Manifest) ([]ManifestGameResult, error) {
@@ -65,39 +104,30 @@ func ApplyManifest(ctx context.Context, appID string, m Manifest) ([]ManifestGam
 		if _, err := db.Exec(ctx, `select pg_advisory_xact_lock(hashtext(?))`, "pnx_manifest:"+appID); err != nil {
 			return nil, err
 		}
-		verified, err := db.SelectOne[bool](ctx, `select verified from apps where id = ?`, appID)
-		if err != nil && !db.IsNotFound(err) {
-			return nil, err
-		}
 		if m.RepoURL != nil {
 			if _, err := db.Exec(ctx, `update apps set repo_url = ? where id = ? and repo_url is distinct from ?`, *m.RepoURL, appID, *m.RepoURL); err != nil {
 				return nil, err
 			}
 		}
-		defaultVisibility := "draft"
-		if verified {
-			defaultVisibility = "public"
-		}
 
 		results := make([]ManifestGameResult, 0, len(m.Games))
 		slugs := make([]string, 0, len(m.Games))
 		for i, game := range m.Games {
-			visibility := game.Visibility
-			if visibility == "" {
-				visibility = defaultVisibility
+			wanted := game.Visibility
+			if wanted == "" {
+				wanted = "public"
 			}
-			res, err := db.Exec(ctx, `insert into games (slug, app_id, name, tagline, description, play_path, icon, cover, video, accent, position, visibility, retired_at)
-				values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, null)
-				on conflict (slug) do update set name = excluded.name, tagline = excluded.tagline, description = excluded.description,
-					play_path = excluded.play_path, icon = excluded.icon, cover = excluded.cover, video = excluded.video, accent = excluded.accent,
-					position = excluded.position, visibility = excluded.visibility, retired_at = null, updated_at = now()
-				where games.app_id = excluded.app_id`,
-				game.Slug, appID, game.Name, game.Tagline, game.Description, game.PlayPath, game.Icon, game.Cover, game.Video, game.Accent, i, visibility)
+			manifest, err := json.Marshal(declared{game.Name, game.Tagline, game.Description, game.PlayPath, game.Icon, game.Cover, game.Video, game.Accent, game.Visibility})
 			if err != nil {
 				return nil, err
 			}
-			if n, _ := res.RowsAffected(); n == 0 {
+			visibility, err := db.SelectOne[string](ctx, upsertGame,
+				game.Slug, appID, game.Name, game.Tagline, game.Description, game.PlayPath, game.Icon, game.Cover, game.Video, game.Accent, i, wanted, string(manifest))
+			if db.IsNotFound(err) {
 				return nil, apierr.Forbidden(fmt.Sprintf("games[%d].slug: %s belongs to another app, choose another slug", i, game.Slug))
+			}
+			if err != nil {
+				return nil, err
 			}
 
 			keys := make([]string, 0, len(game.Stars))
@@ -176,7 +206,7 @@ type DeveloperGame struct {
 	Stars      []DeveloperStar `json:"stars"`
 }
 
-// OwnedGame adds the editable display fields for the owner's hub UI.
+// OwnedGame adds the editable display fields and this week's play for the hub's own pages.
 type OwnedGame struct {
 	Slug        string          `json:"slug"`
 	Name        string          `json:"name"`
@@ -191,6 +221,9 @@ type OwnedGame struct {
 	PlayURL     string          `json:"playUrl"`
 	Visibility  string          `json:"visibility"`
 	Counts      bool            `json:"counts"`
+	CreatedAt   jsjson.Time     `json:"createdAt"`
+	WeekPlayers int             `json:"weekPlayers"`
+	WeekSeconds int             `json:"weekSeconds"`
 	Stars       []DeveloperStar `json:"stars"`
 }
 
@@ -207,9 +240,29 @@ type DeveloperStar struct {
 
 // OwnedGames is an app's games with every editable field, in manifest order.
 func OwnedGames(ctx context.Context, appID, hubURL string) ([]OwnedGame, error) {
-	games, err := db.Select[models.Game](ctx, `select `+models.GameColumns+` from games g where g.app_id = ? order by g.position asc, g.slug asc`, appID)
-	if err != nil || len(games) == 0 {
+	byApp, err := gamesByApp(ctx, []string{appID}, hubURL)
+	if err != nil || byApp[appID] == nil {
 		return []OwnedGame{}, err
+	}
+
+	return byApp[appID], nil
+}
+
+// gamesByApp is OwnedGames for several apps at once, in a fixed number of queries.
+func gamesByApp(ctx context.Context, appIDs []string, hubURL string) (map[string][]OwnedGame, error) {
+	out := map[string][]OwnedGame{}
+	if len(appIDs) == 0 {
+		return out, nil
+	}
+	type gameRow struct {
+		models.Game
+		AppStatus   string `db:"app_status"`
+		AppVerified bool   `db:"app_verified"`
+	}
+	games, err := db.Select[gameRow](ctx, `select `+models.GameColumns+`, a.status as app_status, a.verified as app_verified
+		from games g join apps a on a.id = g.app_id where g.app_id in (?) order by g.position asc, g.slug asc`, db.In(appIDs))
+	if err != nil || len(games) == 0 {
+		return out, err
 	}
 	slugs := make([]string, len(games))
 	for i, g := range games {
@@ -223,17 +276,17 @@ func OwnedGames(ctx context.Context, appID, hubURL string) ([]OwnedGame, error) 
 	if err != nil {
 		return nil, err
 	}
-	app, err := Find(ctx, appID)
+	week, err := PlayedThisWeek(ctx, slugs)
 	if err != nil {
 		return nil, err
 	}
 
-	out := make([]OwnedGame, 0, len(games))
 	for _, g := range games {
 		owned := OwnedGame{
 			Slug: g.Slug, Name: g.Name, Tagline: g.Tagline, Description: g.Description, PlayPath: g.PlayPath,
 			Icon: g.Icon, Cover: g.Cover, Video: g.Video, Accent: g.Accent, Retired: g.RetiredAt != nil, PlayURL: hubURL + "/play/" + g.Slug,
-			Visibility: g.Visibility, Counts: app != nil && GameCounts(g.Visibility, g.RetiredAt, app.Status, app.Verified),
+			Visibility: g.Visibility, Counts: GameCounts(g.Visibility, g.RetiredAt, g.AppStatus, g.AppVerified),
+			CreatedAt: jsjson.Time{Time: g.CreatedAt}, WeekPlayers: week[g.Slug].Players, WeekSeconds: week[g.Slug].Seconds,
 			Stars: []DeveloperStar{},
 		}
 		for _, s := range stars {
@@ -245,10 +298,69 @@ func OwnedGames(ctx context.Context, appID, hubURL string) ([]OwnedGame, error) 
 				Bounty: economy.StarBounty(s.Position), Retired: s.RetiredAt != nil, Holders: Holders(levels, s.Game, s.Position),
 			})
 		}
-		out = append(out, owned)
+		out[g.AppID] = append(out[g.AppID], owned)
 	}
 
 	return out, nil
+}
+
+// WeekPlay is a game's play over the last 7 days.
+type WeekPlay struct {
+	Game    string
+	Seconds int
+	Players int
+}
+
+// PlayedThisWeek is seconds played and distinct players per game over the last 7 days.
+func PlayedThisWeek(ctx context.Context, slugs []string) (map[string]WeekPlay, error) {
+	out := map[string]WeekPlay{}
+	if len(slugs) == 0 {
+		return out, nil
+	}
+	rows, err := db.Select[WeekPlay](ctx, `select game, sum(active_seconds)::int as seconds, count(distinct user_id)::int as players from play_sessions
+		where game in (?) and started_at >= now() - interval '7 days' and active_seconds > 0 group by game`, db.In(slugs))
+	for _, r := range rows {
+		out[r.Game] = r
+	}
+
+	return out, err
+}
+
+// AppWithGames is an app and its games, as the hub's My games and admin pages list them.
+type AppWithGames struct {
+	AppInfo
+	GameList []OwnedGame `json:"gameList"`
+}
+
+// ListAppsWithGames is ListApps with every app's games.
+func ListAppsWithGames(ctx context.Context, ownerUserID, hubURL string) ([]AppWithGames, error) {
+	apps, err := ListApps(ctx, ownerUserID)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]string, len(apps))
+	for i, a := range apps {
+		ids[i] = a.ID
+	}
+	games, err := gamesByApp(ctx, ids, hubURL)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]AppWithGames, len(apps))
+	for i, a := range apps {
+		out[i] = AppWithGames{AppInfo: a, GameList: games[a.ID]}
+		if out[i].GameList == nil {
+			out[i].GameList = []OwnedGame{}
+		}
+	}
+
+	return out, nil
+}
+
+// AwaitingReview counts the active apps with a public game that no admin has verified yet.
+func AwaitingReview(ctx context.Context) (int, error) {
+	return db.SelectOne[int](ctx, `select count(*)::int from apps a where a.status = 'active' and not a.verified
+		and exists(select 1 from games g where g.app_id = a.id and g.retired_at is null and g.visibility = 'public')`)
 }
 
 // DeveloperGames is the developer API's view: OwnedGames without the display fields.
@@ -263,6 +375,13 @@ func DeveloperGames(ctx context.Context, appID, hubURL string) ([]DeveloperGame,
 	}
 
 	return out, nil
+}
+
+// PublishDrafts makes an app's draft games public.
+func PublishDrafts(ctx context.Context, appID string) error {
+	_, err := db.Exec(ctx, `update games set visibility = 'public', updated_at = now() where app_id = ? and visibility = 'draft' and retired_at is null`, appID)
+
+	return err
 }
 
 // GameChanges are an owner's edits to a game; nil leaves a field alone.
