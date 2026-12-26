@@ -39,6 +39,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/settings/emblem", pages.Emblem)
 		route.Get("/settings/developer", pages.Developer)
 		route.Get("/settings/developer/apps/{id}", pages.DeveloperApp)
+		route.Get("/settings/developer/apps/{id}/games/{slug}", pages.DeveloperGame)
 	})
 	route.Middleware(access.Admins{}).Group(func(route *routing.Router) {
 		route.Get("/admin/apps", pages.AdminApps)

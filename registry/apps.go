@@ -180,6 +180,19 @@ func OwnedApp(ctx context.Context, userID, appID string) (*models.App, error) {
 	return &app, err
 }
 
+// ManagedApp is the app userID may manage in the hub: their own, or any app for an admin. 404 otherwise.
+func ManagedApp(ctx context.Context, userID string, admin bool, appID string) (*models.App, error) {
+	if !admin {
+		return OwnedApp(ctx, userID, appID)
+	}
+	app, err := Find(ctx, appID)
+	if err == nil && app == nil {
+		err = apierr.NotFound("App " + appID + " not found")
+	}
+
+	return app, err
+}
+
 // Authenticate resolves "Authorization: Bearer <key>" to an active app, or 401.
 func Authenticate(ctx context.Context, header string) (*models.App, error) {
 	key, ok := bearer(header)

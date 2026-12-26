@@ -165,3 +165,56 @@ func TestTheOwnerEditsTheirGameAndOthersOrRetiredGamesAreBlocked(t *testing.T) {
 	tests.NoErr(t, err)
 	as(t, client, ctx, owner).PatchJSON(path, map[string]any{"name": "After retire"}).AssertBadRequest()
 }
+
+type appsResponse struct {
+	Apps []registry.AppWithGames `json:"apps"`
+}
+
+func TestAnAdminReviewsPublishesAndManagesAnyApp(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	owner := tests.CreatePlayer(t, ctx, 0)
+	admin := tests.CreatePlayer(t, ctx, 0)
+	_, err := db.Exec(ctx, `update "user" set role = 'admin' where id = ?`, admin)
+	tests.NoErr(t, err)
+	app := tests.CreateAppWithGame(t, ctx, 1, tests.AppOptions{Unverified: true, OwnerUserID: owner, Visibility: "draft"})
+
+	mine := as(t, client, ctx, owner).Get("/api/me/apps").AssertOK().JSON[appsResponse]().Apps
+	tests.Equal(t, len(mine), 1)
+	tests.Equal(t, mine[0].GameList[0].Slug, app.Game)
+
+	find := func() *registry.AppWithGames {
+		apps := as(t, client, ctx, admin).Get("/api/admin/apps").AssertOK().JSON[appsResponse]().Apps
+		i := slices.IndexFunc(apps, func(a registry.AppWithGames) bool { return a.ID == app.AppID })
+		if i < 0 {
+			t.Fatal("the admin list misses the app")
+		}
+
+		return &apps[i]
+	}
+	tests.Equal(t, find().GameList[0].Visibility, "draft")
+
+	as(t, client, ctx, owner).PostJSON("/api/admin/apps/"+app.AppID+"/verify", map[string]any{"publish": true}).AssertForbidden()
+	as(t, client, ctx, admin).PostJSON("/api/admin/apps/"+app.AppID+"/verify", map[string]any{"publish": true}).AssertOK()
+	reviewed := find()
+	tests.Equal(t, reviewed.Verified, true)
+	tests.Equal(t, reviewed.GameList[0].Counts, true)
+
+	path := "/api/me/apps/" + app.AppID
+	as(t, client, ctx, admin).PatchJSON(path+"/games/"+app.Game, map[string]any{"name": "By an admin"}).AssertOK()
+	as(t, client, ctx, admin).PatchJSON(path, map[string]any{"status": "disabled"}).AssertOK()
+	as(t, client, ctx, owner).PatchJSON(path, map[string]any{"status": "active"}).AssertForbidden()
+	as(t, client, ctx, admin).PatchJSON(path, map[string]any{"status": "active"}).AssertOK()
+	as(t, client, ctx, tests.CreatePlayer(t, ctx, 0)).Get(path).AssertNotFound()
+}
+
+func TestVerifyingWithoutPublishKeepsDrafts(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	admin := tests.CreatePlayer(t, ctx, 0)
+	_, err := db.Exec(ctx, `update "user" set role = 'admin' where id = ?`, admin)
+	tests.NoErr(t, err)
+	app := tests.CreateAppWithGame(t, ctx, 1, tests.AppOptions{Unverified: true, Visibility: "draft"})
+	as(t, client, ctx, admin).Post("/api/admin/apps/"+app.AppID+"/verify", nil).AssertOK()
+	tests.Equal(t, ownedGame(t, ctx, app.AppID, app.Game).Visibility, "draft")
+}

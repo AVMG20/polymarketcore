@@ -1,5 +1,6 @@
 // Package myapps lets players manage the apps they registered from the hub
 // UI (/settings/developer), with the developer API's rules and limits.
+// Admins manage any app here.
 package myapps
 
 import (
@@ -12,6 +13,7 @@ import (
 
 	"app/access"
 	"app/handlers/devapi"
+	"app/models"
 	"app/registry"
 	"app/requests"
 	"app/services"
@@ -19,19 +21,19 @@ import (
 	"app/support/apierr"
 )
 
-// Index lists the signed-in player's apps.
+// Index lists the signed-in player's apps with their games.
 func Index(r *web.Request) *web.Response {
 	u, err := access.User(r)
 	if err != nil {
 		return web.Fail(err)
 	}
-	apps, err := registry.ListApps(r, u.ID)
+	apps, err := registry.ListAppsWithGames(r, u.ID, services.From(r).HubURL(nil))
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	return web.JSON(struct {
-		Apps []registry.AppInfo `json:"apps"`
+		Apps []registry.AppWithGames `json:"apps"`
 	}{apps})
 }
 
@@ -49,15 +51,19 @@ func Store(r *web.Request) *web.Response {
 	return devapi.Register(r, body, u.ID, true, http.StatusCreated)
 }
 
-// Detail is one of the player's apps and all its games (drafts and retired included).
+// Detail is an app and all its games (drafts and retired included).
 type Detail struct {
 	App   registry.AppInfo     `json:"app"`
 	Games []registry.OwnedGame `json:"games"`
 }
 
-// Load builds an owned app's detail, or 404.
-func Load(r *web.Request, userID, appID string) (Detail, error) {
-	if _, err := registry.OwnedApp(r, userID, appID); err != nil {
+func managed(r *web.Request, u *models.User, appID string) (*models.App, error) {
+	return registry.ManagedApp(r, u.ID, access.IsAdmin(r, u), appID)
+}
+
+// Load builds the detail of an app the player may manage, or 404.
+func Load(r *web.Request, u *models.User, appID string) (Detail, error) {
+	if _, err := managed(r, u, appID); err != nil {
 		return Detail{}, err
 	}
 	app, err := registry.Info(r, appID)
@@ -78,7 +84,7 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	detail, err := Load(r, u.ID, r.PathValue("id"))
+	detail, err := Load(r, u, r.PathValue("id"))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -86,7 +92,8 @@ func Show(r *web.Request) *web.Response {
 	return web.JSON(detail)
 }
 
-// Update changes the app's details and/or switches it on or off (not one an admin disabled).
+// Update changes the app's details and/or switches it on or off (the owner
+// can't switch on one an admin disabled).
 func Update(r *web.Request) *web.Response {
 	u, err := access.User(r)
 	if err != nil {
@@ -97,20 +104,20 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	owned, err := registry.OwnedApp(r, u.ID, id)
+	app, err := managed(r, u, id)
 	if err != nil {
 		return web.Fail(err)
 	}
 	status := body.Status
 	body.Status = ""
 	if !body.Empty() {
-		if _, err := registry.Update(r, owned, devapi.Changes(body)); err != nil {
+		if _, err := registry.Update(r, app, devapi.Changes(body)); err != nil {
 			return web.Fail(err)
 		}
 	}
 	if status != "" {
-		wasOff := owned.Status == "disabled"
-		app, err := registry.SetOwnStatus(r, u.ID, id, status)
+		wasOff := app.Status == "disabled"
+		app, err := setStatus(r, u, app, status)
 		if err != nil {
 			return web.Fail(err)
 		}
@@ -131,6 +138,16 @@ func Update(r *web.Request) *web.Response {
 	}{info})
 }
 
+// setStatus switches an app on or off. An admin's disable of someone else's app sticks.
+func setStatus(r *web.Request, u *models.User, app *models.App, status string) (*models.App, error) {
+	if app.OwnerUserID != nil && *app.OwnerUserID == u.ID {
+		return registry.SetOwnStatus(r, u.ID, app.ID, status)
+	}
+	disabled := status == "disabled"
+
+	return registry.Update(r, app, registry.Changes{Status: &status, DisabledByAdmin: &disabled})
+}
+
 // RotateKey replaces the app's key; the old one stops working at once.
 func RotateKey(r *web.Request) *web.Response {
 	u, err := access.User(r)
@@ -138,7 +155,7 @@ func RotateKey(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	id := r.PathValue("id")
-	if _, err := registry.OwnedApp(r, u.ID, id); err != nil {
+	if _, err := managed(r, u, id); err != nil {
 		return web.Fail(err)
 	}
 	key, err := registry.RotateKey(r, id)
@@ -167,7 +184,7 @@ func UpdateGame(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	app, err := registry.OwnedApp(r, u.ID, id)
+	app, err := managed(r, u, id)
 	if err != nil {
 		return web.Fail(err)
 	}

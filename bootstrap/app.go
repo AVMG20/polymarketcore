@@ -174,6 +174,11 @@ func share(r *web.Request) (inertia.Props, error) {
 			return nil, err
 		}
 		props["me"] = loaded
+		if access.IsAdmin(r, u) {
+			if props["awaitingReview"], err = registry.AwaitingReview(r); err != nil {
+				return nil, err
+			}
+		}
 	}
 
 	return props, nil

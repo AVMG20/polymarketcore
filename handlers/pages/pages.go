@@ -59,21 +59,11 @@ func Home(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	data["pnx-feed"] = map[string]any{"events": feed}
-	profile, err := readmodel.PlayerProfile(r, u.ID, access.Viewer(r))
-	if err != nil {
-		return web.Fail(err)
-	}
-	data["pnx-player-"+u.ID] = profile
 	games, err := hub.LoadGames(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 	data["pnx-games"] = games
-	stats, err := readmodel.Stats(r, u.ID, "30d", economy.Day(time.Now()))
-	if err != nil {
-		return web.Fail(err)
-	}
-	data["pnx-gem-stats-30d"] = stats
 
 	return render(r, "Index", "Polynux", data)
 }
@@ -216,10 +206,10 @@ func Emblem(r *web.Request) *web.Response {
 	return render(r, "Settings/Emblem", "Emblem · Polynux", preload{"pnx-emblem-history": map[string]any{"entries": entries}})
 }
 
-// Developer is the player's apps and developer tokens.
+// Developer is the player's games, their apps and developer tokens.
 func Developer(r *web.Request) *web.Response {
 	u := models.CurrentUser(r)
-	apps, err := registry.ListApps(r, u.ID)
+	apps, err := registry.ListAppsWithGames(r, u.ID, services.From(r).HubURL(nil))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -228,26 +218,41 @@ func Developer(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return render(r, "Settings/Developer/Index", "Developer · Polynux", preload{
+	return render(r, "Settings/Developer/Index", "My games · Polynux", preload{
 		"pnx-my-apps":    map[string]any{"apps": apps},
 		"pnx-dev-tokens": map[string]any{"tokens": tokens, "max": economy.MaxDeveloperTokens},
 	})
 }
 
-// DeveloperApp is one of the player's apps and its games.
+// DeveloperApp is an app the player may manage and its games.
 func DeveloperApp(r *web.Request) *web.Response {
 	id := r.PathValue("id")
-	detail, err := myapps.Load(r, models.CurrentUser(r).ID, id)
+	detail, err := myapps.Load(r, models.CurrentUser(r), id)
 	if err != nil {
-		return render(r, "Settings/Developer/App", "App · Developer · Polynux", nil, "id", id)
+		return render(r, "Settings/Developer/App", "App · Polynux", nil, "id", id)
 	}
 
-	return render(r, "Settings/Developer/App", detail.App.Name+" · Developer · Polynux", preload{"pnx-my-app-" + id: detail}, "id", id)
+	return render(r, "Settings/Developer/App", detail.App.Name+" · Polynux", preload{"pnx-my-app-" + id: detail}, "id", id)
 }
 
-// AdminApps is the admin app registry.
+// DeveloperGame is the editor of one of an app's games.
+func DeveloperGame(r *web.Request) *web.Response {
+	id, slug := r.PathValue("id"), r.PathValue("slug")
+	detail, err := myapps.Load(r, models.CurrentUser(r), id)
+	if err != nil {
+		return render(r, "Settings/Developer/Game", "Game · Polynux", nil, "id", id, "slug", slug)
+	}
+	title := "Game · Polynux"
+	if i := slices.IndexFunc(detail.Games, func(g registry.OwnedGame) bool { return g.Slug == slug }); i >= 0 {
+		title = "Edit " + detail.Games[i].Name + " · Polynux"
+	}
+
+	return render(r, "Settings/Developer/Game", title, preload{"pnx-my-app-" + id: detail}, "id", id, "slug", slug)
+}
+
+// AdminApps is the review queue and the app registry.
 func AdminApps(r *web.Request) *web.Response {
-	apps, err := registry.ListApps(r, "")
+	apps, err := registry.ListAppsWithGames(r, "", services.From(r).HubURL(nil))
 	if err != nil {
 		return web.Fail(err)
 	}

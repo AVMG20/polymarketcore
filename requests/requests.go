@@ -529,6 +529,20 @@ func ParseSetAdmin(body any) (bool, error) {
 	return o.Field("admin").Bool("")
 }
 
+// ParseVerify is the optional { publish } of POST /api/admin/apps/:id/verify.
+func ParseVerify(body any) (bool, error) {
+	o, err := check.Root(body).Object("")
+	if err != nil {
+		return false, nil
+	}
+	field := o.Field("publish")
+	if field.Undefined() {
+		return false, nil
+	}
+
+	return field.Bool("")
+}
+
 // Manifest checks and reads the PUT /api/v1/manifest body.
 func ParseManifest(body any) (registry.Manifest, error) {
 	o, err := check.Root(body).Object("")

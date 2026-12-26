@@ -118,9 +118,19 @@ really improves things, and then in every repo's copy at once. Keep `resources/a
   titles and the leaderboard use current levels in those games only. Manifests retire, never delete.
 - **Untrusted apps**: unverified apps pay no bounties (paid at verification, once), their stars don't count,
   and their spends are capped per player per day. Apps may only act on players who connected (got a launch
-  token for them). Drafts are visible only to the owner and admins. Game iframes are sandboxed without top
+  token for them). Games are public by default; drafts are visible only to the owner and admins. Game iframes are sandboxed without top
   navigation.
 - Day boundary: Europe/Amsterdam midnight (`economy.Day`).
+
+### Games and their order
+
+- **Popularity** (`readmodel/popularity.go`) is the hub's order everywhere: `readmodel.Games` returns it, the client keeps
+  it. Damped minutes per player per day, fading with a half-life, square root per player, the maker excluded, plus a
+  short newcomer boost. Change the constants there, not the sort in the client.
+- **Manifests don't undo hub edits**: `games.manifest` holds the app's last declaration and `registry.ApplyManifest`
+  writes only the fields whose declared value changed.
+- Admins manage any app through the same pages and endpoints as owners (`registry.ManagedApp`); `/admin/apps` is the
+  review queue plus the list.
 
 ### Concurrency: never read-then-write value
 

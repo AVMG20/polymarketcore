@@ -20,18 +20,18 @@ import (
 	"app/support/apierr"
 )
 
-// Apps lists every app.
+// Apps lists every app with its games.
 func Apps(r *web.Request) *web.Response {
 	if _, err := access.Admin(r); err != nil {
 		return web.Fail(err)
 	}
-	apps, err := registry.ListApps(r, "")
+	apps, err := registry.ListAppsWithGames(r, "", services.From(r).HubURL(nil))
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	return web.JSON(struct {
-		Apps []registry.AppInfo `json:"apps"`
+		Apps []registry.AppWithGames `json:"apps"`
 	}{apps})
 }
 
@@ -113,11 +113,21 @@ func RotateKey(r *web.Request) *web.Response {
 }
 
 // Verify verifies an app and pays its players' outstanding star bounties (once, however often this runs).
+// { publish: true } first makes its draft games public, so they get listed too.
 func Verify(r *web.Request) *web.Response {
 	if _, err := access.Admin(r); err != nil {
 		return web.Fail(err)
 	}
 	id := r.PathValue("id")
+	publish, err := requests.ParseVerify(access.Body(r))
+	if err != nil {
+		return web.Fail(err)
+	}
+	if publish {
+		if err := registry.PublishDrafts(r, id); err != nil {
+			return web.Fail(err)
+		}
+	}
 	paid, err := stars.Verify(r, id)
 	if err != nil {
 		return web.Fail(err)
