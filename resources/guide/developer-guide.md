@@ -43,6 +43,7 @@ export KEY=pnx_…
 # 2. Declare the game and its star levels (your server does this on every boot).
 #    repoUrl (optional) is where your code lives; players see it on your game page.
 #    stars is optional (0 to 10): bigger games usually have more, smaller games fewer or [].
+#    video is optional: a trailer that replaces the banner, e.g. "https://youtu.be/VIDEO_ID?t=30" (section 5).
 curl -s -X PUT $HUB/api/v1/manifest -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d '{
   "repoUrl": "https://github.com/me/my-game",
   "games": [{
@@ -242,10 +243,14 @@ your code (`https://github.com/me/my-game`), shown with your name on your game p
 
 - **Game**: `slug` (`[a-z0-9-]{2,40}`, globally unique, first app to claim it owns it; `admin`, `daily`
   and `welcome` are reserved), `name`, `tagline?`, `description?` (Markdown), `playPath` (starts with `/`,
-  no `#`), `icon?` (https image or `lucide:name`), `cover?` (https image), `video?` (trailer: YouTube link or https `.mp4`/`.webm`; a `?t=30` start time is
-  where the preview on the game card begins), `accent?` (`#rrggbb`),
+  no `#`), `icon?` (https image or `lucide:name`), `cover?` (https image), `video?` (trailer, see below), `accent?` (`#rrggbb`),
   `visibility?` (`draft`|`public`; default `draft` for unverified apps, `public` for verified ones), `stars?`
   (0-10 `{ key, name, description? }`, optional — up to the human: bigger games usually have up to 10, smaller games fewer or `[]`; entry n names level n and the count is the game's max level). Games or stars missing from a later manifest are retired, never deleted.
+- **Trailer (`video`)**: a YouTube link (`watch`, `youtu.be`, Shorts) or an https URL ending in `.mp4` or `.webm`; 16:9 looks best.
+  It plays muted in place of the banner on your game page, with controls for sound, and on your game card
+  while the mouse is over it. A start time on a YouTube link (`?t=30`) is where the card preview begins; the game page
+  always plays from the start. Set a `cover` too: it is the still image on cards and on phones. Without one, a
+  YouTube trailer's thumbnail is used. Ask the human if they have a trailer. Send `video` in every manifest: leaving it out removes the trailer.
 - **manifest `repoUrl`**: optional, the same field as on the app. Omitted leaves the app's repo URL as it is; `null` clears it.
 - **spend**: `amount` 1-100000 integer; `idempotencyKey` 8-100 chars. Same key + same params replays the
   original result without charging; different params → 409. Not enough gems → 400 `Not enough gems`.
