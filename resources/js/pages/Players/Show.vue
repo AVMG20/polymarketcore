@@ -83,7 +83,7 @@ const joined = computed(() => player.value ? new Date(player.value.joinedAt).toL
 
                     <section v-if="data!.games.length" class="space-y-3">
                         <h2 class="text-xl">Games</h2>
-                        <ul class="grid gap-3 sm:grid-cols-2">
+                        <ul class="grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-5">
                             <li v-for="g in data!.games" :key="g.slug"><PnxGameCard :game="g" hide-maker /></li>
                         </ul>
                     </section>

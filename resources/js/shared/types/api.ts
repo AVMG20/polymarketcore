@@ -161,11 +161,15 @@ export interface GameSummary {
     players: number
     /** Seconds the game was played (visible and focused) over the last 7 days. */
     playSeconds: number
+    /** Different players over the last 7 days. */
+    weekPlayers: number
     /** Among the most played games of the last day. */
     hot: boolean
+    /** When the viewer last had it open, null when never. */
+    playedAt: string | null
 }
 
-/** `GET /api/games`: public games of active apps (verified first, then "New" ones), plus the viewer's drafts. */
+/** `GET /api/games`: public games of active apps, most popular first, then the viewer's own unlisted ones (all of them for admins). */
 export interface GamesResponse {
     games: GameSummary[]
     /** The viewer's own order of the list (slugs), null when signed out or never set. */
@@ -347,9 +351,9 @@ export interface LaunchResponse {
     game: { slug: string, name: string }
 }
 
-/** `GET /api/me/apps`: the apps the signed-in player registered. */
+/** `GET /api/me/apps`: the apps the signed-in player registered, with their games. */
 export interface MyAppsResponse {
-    apps: AppInfo[]
+    apps: AppWithGames[]
 }
 
 /** A game of an app the signed-in player owns, with all editable display fields. */
@@ -360,9 +364,13 @@ export interface OwnedGame extends DeveloperGame {
     /** Trailer: a YouTube link or an .mp4/.webm URL (`parseGameVideo`). */
     video: string | null
     accent: string | null
+    createdAt: string
+    /** Different players and seconds played over the last 7 days. */
+    weekPlayers: number
+    weekSeconds: number
 }
 
-/** `GET /api/me/apps/:id`: one of the signed-in player's apps and all its games. */
+/** `GET /api/me/apps/:id`: an app the player may manage (theirs, or any for an admin) and all its games. */
 export interface MyAppDetailResponse {
     app: AppInfo
     games: OwnedGame[]
@@ -389,9 +397,14 @@ export interface AppInfo {
     lastSeenAt: string | null
 }
 
-/** `GET /api/admin/apps`, developer `GET /api/v1/developer/apps`. */
+/** An app and its games (retired ones included), in manifest order. */
+export interface AppWithGames extends AppInfo {
+    gameList: OwnedGame[]
+}
+
+/** `GET /api/admin/apps`: every app. */
 export interface AppsResponse {
-    apps: AppInfo[]
+    apps: AppWithGames[]
 }
 
 /** Create and rotate-key responses: the plaintext app API key, shown once. */
@@ -400,7 +413,7 @@ export interface AppKeyResponse {
     apiKey: string
 }
 
-/** `POST /api/admin/apps/:id/verify`. */
+/** `POST /api/admin/apps/:id/verify` `{ publish?: true }` (publish also makes its drafts public). */
 export interface VerifyAppResponse {
     app: AppInfo
     /** Outstanding bounties this call paid. */

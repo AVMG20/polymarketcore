@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Code, Gem, LogOut, Moon, Settings, Shield, Sun, User, Users } from 'lucide-vue-next'
+import { Gamepad2, Gem, LogOut, Moon, Settings, Shield, Sun, User, Users } from 'lucide-vue-next'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
     DropdownMenu,
@@ -11,6 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 
 const { me, isAdmin } = useMe()
+const review = useAwaitingReview()
 const { signOut } = useAuthActions()
 const colorMode = useColorMode()
 const path = usePath()
@@ -58,8 +60,9 @@ const active = (to: string) => path.value === to || path.value.startsWith(`${to}
                     <Link :href="`/players/${me.id}`" class="rounded-full" aria-label="Your profile"><PnxStarChip :count="me.stars" /></Link>
                     <DropdownMenu :modal="false">
                         <DropdownMenuTrigger as-child>
-                            <button class="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50" aria-label="Account">
+                            <button class="relative rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50" :aria-label="review ? `Account, ${review} to review` : 'Account'">
                                 <PnxPlayerAvatar :name="me.name" :image="me.image" :emblem="me.emblem" :prestige="me.prestige" class="size-8" />
+                                <span v-if="review" class="absolute -right-0.5 -top-0.5 size-3 rounded-full border-2 border-background bg-star" aria-hidden="true" />
                             </button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" class="w-56">
@@ -78,13 +81,13 @@ const active = (to: string) => path.value === to || path.value.startsWith(`${to}
                                 <Link href="/settings"><Settings class="size-4" /> Settings</Link>
                             </DropdownMenuItem>
                             <DropdownMenuItem as-child>
-                                <Link href="/settings/developer"><Code class="size-4" /> Developer</Link>
+                                <Link href="/settings/developer"><Gamepad2 class="size-4" /> My games</Link>
                             </DropdownMenuItem>
                             <template v-if="isAdmin">
                                 <DropdownMenuSeparator />
                                 <DropdownMenuLabel class="text-xs font-medium text-muted-foreground">Admin</DropdownMenuLabel>
                                 <DropdownMenuItem as-child>
-                                    <Link href="/admin/apps"><Shield class="size-4" /> Apps</Link>
+                                    <Link href="/admin/apps"><Shield class="size-4" /> Games <Badge v-if="review" class="tabular ml-auto">{{ review }}</Badge></Link>
                                 </DropdownMenuItem>
                                 <DropdownMenuItem as-child>
                                     <Link href="/admin/players"><Users class="size-4" /> Players</Link>

@@ -25,7 +25,7 @@ watch(playing, () => { ready.value = false })
 <template>
     <div
         class="relative overflow-hidden"
-        :style="{ background: `radial-gradient(80% 90% at 80% 15%, color-mix(in oklab, ${accent} 50%, transparent), transparent 70%), linear-gradient(135deg, color-mix(in oklab, ${accent} 40%, var(--card)), color-mix(in oklab, ${accent} 12%, var(--card)))` }"
+        :style="{ background: `radial-gradient(80% 90% at 80% 15%, color-mix(in oklab, ${accent} 50%, transparent), transparent 70%), linear-gradient(135deg, color-mix(in oklab, ${accent} 45%, var(--card)), color-mix(in oklab, ${accent} 18%, var(--card)))` }"
     >
         <img
             v-if="src && !broken"
@@ -37,8 +37,7 @@ watch(playing, () => { ready.value = false })
             @error="broken = true"
         >
         <!-- Three times the size, scaled back: YouTube picks the quality by player size, and its title and logo shrink with it. -->
-        <!-- It ends just inside the banner, or a scaled card shows a line of it below the fade. -->
-        <div v-if="playing" class="pointer-events-none absolute inset-x-0 bottom-0.5 top-0 overflow-hidden">
+        <div v-if="playing" class="pointer-events-none absolute inset-0 overflow-hidden">
             <iframe
                 v-if="playing.kind === 'youtube'"
                 :src="youtubeEmbedUrl(playing, { autoplay: true, preview: true })"
@@ -64,7 +63,6 @@ watch(playing, () => { ready.value = false })
                 @playing="ready = true"
             />
         </div>
-        <div class="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-card to-transparent" aria-hidden="true" />
         <!-- Covers the pause button YouTube shows for its first seconds, then makes room for the trailer. -->
         <span
             class="pointer-events-none absolute left-1/2 top-1/2 flex size-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-background text-foreground shadow-lg transition-opacity duration-300"

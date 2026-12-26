@@ -21,32 +21,31 @@ async function onClaim() {
 </script>
 
 <template>
-    <div v-if="pile" class="space-y-3">
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
-            <div class="mr-auto min-w-0">
-                <p class="tabular text-2xl font-bold">
-                    {{ pile.gems }}<span class="text-base font-medium text-muted-foreground"> / {{ pile.cap }} ready</span>
-                </p>
-                <p class="text-sm text-muted-foreground">
-                    <template v-if="full">Full</template>
-                    <template v-else-if="pile.gems === 0">Next one tomorrow</template>
-                    <template v-else>Full in {{ pile.fullInDays }} {{ pile.fullInDays === 1 ? 'day' : 'days' }}</template>
-                </p>
+    <div v-if="pile" class="flex items-center gap-4">
+        <div class="min-w-0 flex-1 space-y-2">
+            <p class="flex flex-wrap items-baseline justify-between gap-x-3">
+                <span class="font-display font-bold">Daily gems</span>
+                <span class="text-xs text-muted-foreground">
+                    <span class="tabular">{{ pile.gems }}/{{ pile.cap }}</span>
+                    <template v-if="full"> · full</template>
+                    <template v-else-if="pile.gems === 0"> · next tomorrow</template>
+                    <template v-else> · full in {{ pile.fullInDays }} {{ pile.fullInDays === 1 ? 'day' : 'days' }}</template>
+                </span>
+            </p>
+            <div class="grid grid-cols-10 gap-1" role="img" :aria-label="`${pile.gems} of ${pile.cap} gems ready`">
+                <span
+                    v-for="i in 10"
+                    :key="i"
+                    class="h-2 rounded-full transition-colors duration-500"
+                    :class="i <= days ? 'bg-gem' : 'bg-muted'"
+                />
             </div>
-            <Button ref="button" variant="gem" size="lg" class="w-full sm:w-auto" :disabled="!canClaim" @click="onClaim">
-                <PnxGemGlyph class="size-5" />
-                <template v-if="claimableGems > 0">Claim {{ formatNumber(claimableGems) }}</template>
-                <template v-else>All claimed</template>
-            </Button>
-            <span v-if="pending" class="sr-only" role="status">Claiming</span>
         </div>
-        <div class="grid grid-cols-10 gap-1" role="img" :aria-label="`${pile.gems} of ${pile.cap} gems ready`">
-            <span
-                v-for="i in 10"
-                :key="i"
-                class="h-3 rounded-full transition-colors duration-500"
-                :class="i <= days ? 'bg-gem shadow-[inset_0_-2px_0_0_rgb(0_0_0/0.15)]' : 'bg-muted'"
-            />
-        </div>
+        <Button ref="button" variant="gem" :disabled="!canClaim" @click="onClaim">
+            <PnxGemGlyph class="size-4" />
+            <template v-if="claimableGems > 0">Claim {{ formatNumber(claimableGems) }}</template>
+            <template v-else>Claimed</template>
+        </Button>
+        <span v-if="pending" class="sr-only" role="status">Claiming</span>
     </div>
 </template>

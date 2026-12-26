@@ -20,7 +20,7 @@ Players get 50 gems once and 10 a day into a claim pile that holds at most 100 (
 days"). Each game gives each player a **star level from 0 to 10** that can go down; the player's total is the
 sum of current levels in games that **count** (public, verified app, not retired). Titles follow the total and
 can drop. Games of **unverified** apps are listed and playable only for their owner (and admins) until an admin verifies the app. **Drafts** are only
-visible to their owner and admins. A game is "offline?" when its app hasn't called the hub for 24 h.
+visible to their owner and admins. Games are public unless their manifest or maker says draft. `gameStatus()` (`#shared/game-status`) names where a game stands (live, in review, draft, off, retired); `PnxStatusPill` shows it. A game "might be offline" when its app hasn't called the hub for 24 h.
 
 ## Composables (`resources/js/composables/`, auto-imported)
 
@@ -41,8 +41,11 @@ Pages are Inertia pages (`resources/js/pages/`). Each gets its first paint as th
 | `useGameLaunch(slug)` | Client-only `GET /api/play/:slug/launch`: `launch` (`{ url, directUrl, app, game }`), `error`, `pending`, `reload()`. |
 | `useGames()`, `useGame(slug)`, `useLeaderboard(limit, offset)`, `usePlayerProfile(id)`, `useFeed()`, `useGemStats(range)` | `useResource` wrappers over the read endpoints below (seeded from `preload`). |
 | `useGemLedger(filter)` | The gem ledger for `{ range, dir, source }`: `items`, `total`, `hasMore`, `loadMore()` (continues with `before`). |
-| `useGameSort(data)` | `/games` sorting: `sort` (`?sort=`, remembered per browser), `options`, `games` (sorted), "My order" editing (`editing`, `toggleEditing`, `move(slug, toSlug)`, `reset()`; saves debounced to `PUT /api/me/game-order`). |
-| `useAdminApps()` | `apps`, `create`, `rotateKey`, `update`, `verify(id)`, `resetLink(email)`, `revealedKey`, `busy`. |
+| `useGameSort(data)` | `/games` sorting, popular by default (the order the hub sends): `sort` (`?sort=`, remembered per browser), `options`, `games` (sorted), "My order" editing (`editing`, `toggleEditing`, `move(slug, toSlug)`, `reset()`; saves debounced to `PUT /api/me/game-order`). |
+| `useAdminApps()` | `apps` (each with its `gameList`), `create`, `setStatus(id, status)`, `verify(id, publish)`, `revealedKey`, `busy`. |
+| `useMyApps()`, `useMyApp(id)` | The player's apps with their games, or one app: `create`, `updateApp`, `rotateKey`, `updateGame`, `revealedKey`. Admins can open any app with `useMyApp`. |
+| `useGameEditor(game)` | The form behind the game editor: `form`, `icon`, `changes` (only what differs), `dirty`, `reset()`. |
+| `useAwaitingReview()` | How many apps wait for an admin (the `awaitingReview` shared prop, admins only). |
 
 Utils (`resources/js/utils/`, auto-imported): `apiFetch<T>(url, opts)`, `apiErrorMessage(e, fallback)`,
 `apiErrorStatus(e)`, `formatNumber(value, compact)`, `timeAgo(iso)`, `safeRedirect(raw)`, `authClient`.
@@ -65,7 +68,7 @@ game's maker is `GameSummary.app.owner` (a full `PlayerRef`).
 | `GET /api/gems/history?page&pageSize&range&dir&kind&game&before` | user | `{ items: [{ id, kind: 'welcome'\|'daily'\|'admin'\|'spend'\|'refund'\|'bounty', game, gameName, amount (signed), balanceAfter, category, refund, appId, meta, createdAt }], page, pageSize, total }`. Filters: `range` (`7d`/`30d`/`90d`/`all`), `dir` (`in`/`out`), `kind`, `game` (slug); `before=<id>` loads the rows after that one. |
 | `GET /api/gems/stats?range=30d` | user | `{ range, from, to, bucket: 'day'\|'week', balance, startBalance, totals: { in, out, net, moves }, buckets: [{ day, in, out, net, moves, balance }], sources: [{ kind, direction, game, gameName, amount, moves }] }`. Europe/Amsterdam days; an all-time range over 120 days is bucketed by week. |
 | `GET /api/showcase` | public | `{ games: [{ slug, name, tagline, icon, cover, video, accent }] }` (verified public games for the signed-out landing page, no usernames or stats). |
-| `GET /api/games` | user | `{ games: GameSummary[], order: string[] \| null (the viewer's own order) }`, verified apps first. `GameSummary`: `{ slug, name, tagline, description (markdown), playPath, icon (url or `lucide:name`), cover, video, accent, position, visibility, counts, offline, app: { id, name, origin, verified, repoUrl, owner: PlayerRef \| null }, stars: StarLevel[], maxStars, me: { stars, best } \| null, createdAt, players (holding a star) }`. `StarLevel`: `{ key, position (level), name, description, bounty, holders (players at ≥ this level) }`. Split into Games (`app.verified`), New (`!app.verified`) and Your drafts (`visibility === 'draft'`). |
+| `GET /api/games` | user | `{ games: GameSummary[], order: string[] \| null (the viewer's own order) }`, verified apps first, each most popular first (`readmodel/popularity.go`). `GameSummary`: `{ slug, name, tagline, description (markdown), playPath, icon (url or `lucide:name`), cover, video, accent, position, visibility, counts, offline, app: { id, name, origin, verified, repoUrl, owner: PlayerRef \| null }, stars: StarLevel[], maxStars, me: { stars, best } \| null, createdAt, players (holding a star), playSeconds and weekPlayers (last 7 days), hot, playedAt (when the viewer last played) }`. `StarLevel`: `{ key, position (level), name, description, bounty, holders (players at ≥ this level) }`. `groupGameSections` splits it into the listed games and the viewer's own unlisted ones; other makers' unlisted games (admins get them) are left to `/admin/apps`. |
 | `GET /api/games/:slug` | user | `{ game, topPlayers: [{ id, name, image, stars, best }], recent: FeedEvent[] }` |
 | `GET /api/leaderboard?limit&offset` | user | `{ entries: [{ rank, id, name, image, stars, title, heldSince, games: { [slug]: level }, madeGames: [{ slug, name, icon, accent }] }], total, me }`. Ties go to whoever has held their total longest. |
 | `GET /api/players/:id` | user | `{ player: { id, name, image, stars, title, nextTitle, rank, joinedAt }, tracks: StarTrack[], games: GameSummary[] (games of apps the player owns), recent: FeedEvent[] }`. `StarTrack`: `{ game, name, icon, accent, counts, verified, retired, stars, best, maxStars, updatedAt, levels: [{ key, position, name, description }] }` (public games the player has a level in). |
@@ -73,11 +76,12 @@ game's maker is `GameSummary.app.owner` (a full `PlayerRef`).
 | `GET /api/play/:slug/launch` | user | `{ url (iframe src with #pnx), directUrl (/connect path for "open in new tab"), app: { id, origin }, game: { slug, name } }`. Never cache it. |
 | `GET /api/config` | public | `{ discord }` |
 | `GET/POST /api/developer/tokens`, `DELETE /api/developer/tokens/:id` | user | `{ tokens, max }` / `{ token, secret }` / `{ revoked: true }` |
-| `GET /api/admin/apps` | admin | `{ apps: AppInfo[] }`: `{ id, name, baseUrl, returnUrlPrefixes, repoUrl, status, verified, verifiedAt, owner, createdAt, games, lastSeenAt }` |
+| `GET /api/me/apps`, `GET /api/me/apps/:id` | user (admins: any app by id) | `{ apps: AppWithGames[] }`, `{ app, games: OwnedGame[] }` |
+| `GET /api/admin/apps` | admin | `{ apps: AppWithGames[] }`, an `AppInfo` plus `gameList: OwnedGame[]`: `{ id, name, baseUrl, returnUrlPrefixes, repoUrl, status, verified, verifiedAt, owner, createdAt, games, lastSeenAt }` |
 | `POST /api/admin/apps` | admin | `{ id, name, baseUrl, returnUrlPrefixes?, repoUrl? }` → `{ app, apiKey }` |
 | `POST /api/admin/apps/:id/rotate-key` | admin | `{ app, apiKey }` |
 | `PATCH /api/admin/apps/:id` | admin | `{ name?, baseUrl?, returnUrlPrefixes?, repoUrl? (null clears), status? }` → `{ app }` |
-| `POST /api/admin/apps/:id/verify` | admin | `{ app, paid: { players, gems } }` |
+| `POST /api/admin/apps/:id/verify` | admin | `{ publish?: true }` (also makes its drafts public) → `{ app, paid: { players, gems } }` |
 | `POST /api/admin/password-reset` | admin | `{ email }` → `{ url, expiresInMinutes }` (one-time link to `/reset-password`) |
 | `/api/auth/**` | | better-auth's endpoints, served by the Go hub (use `authClient`) |
 
@@ -103,25 +107,9 @@ Outside `/api`: `/connect`, `/.well-known/jwks.json`, `/healthz`, `/developers.m
 
 ## Pages
 
-Built (minimal, restyle them): `/login`, `/register`, `/reset-password`, `/` (player card with the claim
-pile + game sections), `/leaderboard`, `/play/[slug]` (sandboxed iframe shell with a slim top bar, the
-bridge, relaunch and "open in new tab"), `/settings` (name and avatar), `/settings/emblem` (emblem editor and saved history), `/settings/developer` (tokens:
-create, list, revoke), `/developers` (flow, two steps, the agent brief with a copy button), `/gems` (range
-tiles, in/out/net and balance chart, sources, filtered ledger), `/admin/apps` (apps, verify, keys, reset links).
-
-Still to build or polish:
-
-- **Landing** for signed-out visitors (today `/` shows a small hero card)
-- **Dashboard** for signed-in players: wallet, the claim pile filling toward 100 with the gem-flight moment,
-  title progress (titles can drop), recent level changes, feed preview
-- **Games grid** with covers, accents, level tracks, the "New" section (unverified: say stars don't count
-  yet), "Your drafts", and "offline?" badges
-- **Game detail** `/games/[slug]`: description (markdown), the levels with bounties and holders, top players,
-  recent feed, play button
-- **Leaderboard** proper: per-game level columns, the viewer's row pinned, paging
-- **Player profile** `/players/[id]`: title, rank, level tracks per game (current and best), recent feed
-- **Settings** `/settings`: polish profile; add password change and linked Discord (`authClient.changePassword`, `linkSocial`)
-- **Developer tokens** `/settings/developer`: polish (it works)
-- **Developers** `/developers`: polish the flow visual and the copy block (keep the human part very short)
-- **Activity feed** `/feed`: infinite scroll with `before`; render "reached ★n" / "dropped to ★n"
-- **Level moment** on `/play/[slug]` (today a small "★n" badge driven by `lastStar`)
+`/login`, `/register`, `/reset-password`, `/` (claim pile and title, jump back in,
+popular games, feed; signed out: the landing page with every game), `/leaderboard`, `/play/[slug]` (sandboxed iframe shell with a slim top bar, the
+bridge, relaunch and "open in new tab"), `/settings` (name and avatar), `/settings/emblem` (emblem editor and saved history), `/settings/developer` (My games:
+add one with an agent prompt or by hand, publish, tokens), `/settings/developer/apps/[id]` (steps until it is live, games,
+settings, key), `/settings/developer/apps/[id]/games/[slug]` (the game editor), `/developers` (what to know, the agent guide), `/gems` (range
+tiles, in/out/net and balance chart, sources, filtered ledger), `/admin/apps` (the review queue, then every app).

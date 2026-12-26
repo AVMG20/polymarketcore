@@ -2,9 +2,10 @@ import type { Ref } from 'vue'
 import { toast } from 'vue-sonner'
 import type { GameOrderResponse, GamesResponse, GameSummary } from '#shared/types/api'
 
-export type GameSort = 'mine' | 'featured' | 'newest' | 'stars' | 'popular'
+export type GameSort = 'popular' | 'newest' | 'stars' | 'mine'
 
-const STORAGE_KEY = 'pnx-games-sort'
+// The old key remembered a choice from before popular became the default.
+const STORAGE_KEY = 'pnx-games-order'
 const SAVE_DELAY_MS = 600
 
 function readStored(): string | null {
@@ -32,45 +33,42 @@ export function applyOrder(games: GameSummary[], order: readonly string[]): Game
         .map(x => x.game)
 }
 
-/** The games sorted by `sort`; ties keep the hub order (the incoming order). */
+/** The games sorted by `sort`; ties keep the hub order (the incoming order), which is by popularity. */
 export function sortGames(games: GameSummary[], sort: GameSort, order: readonly string[]): GameSummary[] {
+    if (sort === 'popular') return games
     if (sort === 'mine') return applyOrder(games, order)
-    const by: Record<Exclude<GameSort, 'mine'>, ((a: GameSummary, b: GameSummary) => number) | null> = {
-        featured: null,
+    const by: Record<'newest' | 'stars', (a: GameSummary, b: GameSummary) => number> = {
         newest: (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
-        stars: (a, b) => (b.me?.stars ?? 0) - (a.me?.stars ?? 0) || b.maxStars - a.maxStars,
-        popular: (a, b) => b.playSeconds - a.playSeconds || b.players - a.players
+        stars: (a, b) => (b.me?.stars ?? 0) - (a.me?.stars ?? 0) || b.maxStars - a.maxStars
     }
-    const compare = by[sort]
-    if (!compare) return games
-    return games.map((game, i) => ({ game, i })).sort((a, b) => compare(a.game, b.game) || a.i - b.i).map(x => x.game)
+    return games.map((game, i) => ({ game, i })).sort((a, b) => by[sort](a.game, b.game) || a.i - b.i).map(x => x.game)
 }
 
 /**
- * Sorting of the games list: the choice lives in `?sort=` and is remembered
- * per browser. Signed-in players also get "My order", which they set by
+ * Sorting of the games list, most popular first unless the player picks
+ * another: the choice lives in `?sort=` and is remembered per browser. Signed-in players also get "My order", which they set by
  * moving cards while `editing`; it saves (debounced) to `PUT /api/me/game-order`.
  */
 export function useGameSort(data: Ref<GamesResponse | null | undefined>) {
     const query = useQuery()
     const { loggedIn } = useMe()
 
-    const options = computed<GameSort[]>(() => (loggedIn.value ? ['mine', 'newest', 'stars', 'popular'] : ['featured', 'newest', 'popular']))
-    const fallback = computed<GameSort>(() => (loggedIn.value ? 'mine' : 'featured'))
+    const options = computed<GameSort[]>(() => (loggedIn.value ? ['popular', 'newest', 'stars', 'mine'] : ['popular', 'newest']))
+    const fallback: GameSort = 'popular'
     const valid = (v: unknown): GameSort | null => (typeof v === 'string' && options.value.includes(v as GameSort) ? v as GameSort : null)
 
     const sort = computed<GameSort>({
-        get: () => valid(query.get('sort')) ?? fallback.value,
+        get: () => valid(query.get('sort')) ?? fallback,
         set: (value) => {
             store(value)
-            query.set({ sort: value === fallback.value ? undefined : value })
+            query.set({ sort: value === fallback ? undefined : value })
         }
     })
 
     onMounted(() => {
         if (query.get('sort')) return
         const stored = valid(readStored())
-        if (stored && stored !== fallback.value) query.set({ sort: stored })
+        if (stored && stored !== fallback) query.set({ sort: stored })
     })
 
     // Unsaved moves live in `local` and win over the saved order until the save lands.

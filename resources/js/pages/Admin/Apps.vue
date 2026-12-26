@@ -1,240 +1,157 @@
 <script setup lang="ts">
-import { Check, CircleHelp, Code, Copy, Package, TriangleAlert } from 'lucide-vue-next'
+import { Check, Package, Plus, Search, TriangleAlert } from 'lucide-vue-next'
+import { awaitsReview, gameStatus, type GameStatus } from '#shared/game-status'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import type { AppInfo } from '#shared/types/api'
+import type { AppWithGames } from '#shared/types/api'
+import type { CreateOwnAppPayload } from '@/composables/useMyApps'
 
+const { apps, pending, error, busy, revealedKey, refresh, create, setStatus, verify } = useAdminApps()
 
-const { apps, pending, error, busy, revealedKey, refresh, create, rotateKey, update, verify, resetLink } = useAdminApps()
-const { copied, copyText } = useCopy()
+const active = (app: AppWithGames) => app.gameList.filter(g => !g.retired)
+/** Connected ones first; within that the longest waiting first (the incoming order). */
+const queue = computed(() => apps.value.filter(awaitsReview).sort((a, b) => Number(!!b.lastSeenAt) - Number(!!a.lastSeenAt)))
 
-const resetEmail = ref('')
-const resetUrl = ref<string | null>(null)
-async function makeResetLink() {
-    const res = await resetLink(resetEmail.value.trim())
-    resetUrl.value = res?.url ?? null
-}
-
-const form = reactive({ id: '', name: '', baseUrl: '', prefixes: '' })
-const { baseUrl, prefixes } = toRefs(form)
-async function submit() {
-    const res = await create({
-        id: form.id.trim(),
-        name: form.name.trim(),
-        baseUrl: form.baseUrl.trim(),
-        returnUrlPrefixes: form.prefixes.split(/[\s,]+/).filter(Boolean)
-    })
-    if (res) Object.assign(form, { id: '', name: '', baseUrl: '', prefixes: '' })
-}
-
-const keyOpen = computed({
-    get: () => !!revealedKey.value,
-    set: (open: boolean) => {
-        if (!open) revealedKey.value = null
-    }
+const search = ref('')
+const rest = computed(() => {
+    const term = search.value.trim().toLowerCase()
+    return apps.value
+        .filter(a => !queue.value.includes(a))
+        .filter(a => !term || [a.id, a.name, a.owner?.name, ...a.gameList.map(g => g.name)].some(t => t?.toLowerCase().includes(term)))
+        .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
 })
-
-// Verify pays out bounties, rotate cuts the app off until it gets the new key, disable takes its games offline: all ask first.
-const confirm = ref<{ kind: 'verify' | 'rotate' | 'disable', app: AppInfo } | null>(null)
-const CONFIRM = {
-    verify: { title: 'Verify', text: 'Its stars count and bounties are paid out.', action: 'Verify', variant: 'gem' },
-    rotate: { title: 'Rotate the key of', text: 'The old key stops working right away. The app is cut off until it gets the new one.', action: 'Rotate key', variant: 'destructive' },
-    disable: { title: 'Disable', text: 'Its games stop launching.', action: 'Disable', variant: 'destructive' }
-} as const
-const confirmCopy = computed(() => (confirm.value ? CONFIRM[confirm.value.kind] : null))
-const confirmOpen = computed({
-    get: () => !!confirm.value,
-    set: (open: boolean) => {
-        if (!open) confirm.value = null
-    }
-})
-// The repo URL: set or clear it (empty clears).
-const repoEdit = ref<AppInfo | null>(null)
-const repoText = ref('')
-function editRepo(app: AppInfo) {
-    repoText.value = app.repoUrl ?? ''
-    repoEdit.value = app
-}
-const repoOpen = computed({
-    get: () => !!repoEdit.value,
-    set: (open: boolean) => {
-        if (!open) repoEdit.value = null
-    }
-})
-async function saveRepo() {
-    const app = repoEdit.value
-    if (!app) return
-    const res = await update(app.id, { repoUrl: repoText.value.trim() || null })
-    if (res) repoEdit.value = null
+const players = (app: AppWithGames) => Math.max(0, ...active(app).map(g => g.weekPlayers))
+function appStatus(app: AppWithGames): GameStatus {
+    if (app.status === 'disabled') return 'off'
+    const all = active(app).map(g => gameStatus(g, app))
+    return all.find(s => s === 'live') ?? all[0] ?? 'draft'
 }
 
-async function runConfirm() {
-    const c = confirm.value
-    if (!c) return
-    if (c.kind === 'verify') await verify(c.app.id)
-    else if (c.kind === 'rotate') await rotateKey(c.app.id)
-    else await update(c.app.id, { status: 'disabled' })
-    confirm.value = null
+const verifying = ref<AppWithGames | null>(null)
+const publish = ref(false)
+const drafts = computed(() => (verifying.value ? active(verifying.value).filter(g => g.visibility === 'draft') : []))
+function askVerify(app: AppWithGames) {
+    verifying.value = app
+    // Verifying an app whose games are all hidden would list nothing.
+    publish.value = active(app).every(g => g.visibility === 'draft')
+}
+const verifyOpen = computed({ get: () => !!verifying.value, set: (open: boolean) => { if (!open) verifying.value = null } })
+async function confirmVerify() {
+    if (verifying.value && await verify(verifying.value.id, publish.value && drafts.value.length > 0)) {
+        verifying.value = null
+        router.reload({ only: ['awaitingReview'] })
+    }
+}
+
+const disabling = ref<AppWithGames | null>(null)
+const disableOpen = computed({ get: () => !!disabling.value, set: (open: boolean) => { if (!open) disabling.value = null } })
+async function confirmDisable() {
+    if (disabling.value) await setStatus(disabling.value.id, 'disabled')
+    disabling.value = null
+    router.reload({ only: ['awaitingReview'] })
+}
+
+const registerOpen = ref(false)
+async function register(payload: CreateOwnAppPayload) {
+    if (await create(payload)) registerOpen.value = false
 }
 </script>
 
 <template>
-    <div class="space-y-6">
-        <h1 class="sr-only">Apps</h1>
-        <PnxAdminTabs />
+    <div class="space-y-10">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="sr-only">Games to review</h1>
+            <PnxAdminTabs />
+            <Button size="sm" variant="outline" @click="registerOpen = true"><Plus /> Register an app</Button>
+        </div>
 
-        <Skeleton v-if="pending && apps.length === 0" class="h-40 rounded-2xl" />
-        <PnxStateBlock v-else-if="error && apps.length === 0" :icon="TriangleAlert" tone="error" title="Couldn't load the apps">
+        <div v-if="pending && !apps.length" class="space-y-4" aria-hidden="true">
+            <Skeleton class="h-48 rounded-2xl" />
+            <Skeleton class="h-48 rounded-2xl" />
+        </div>
+        <PnxStateBlock v-else-if="error && !apps.length" :icon="TriangleAlert" tone="error" title="Couldn't load the apps">
             <Button variant="outline" @click="refresh()">Try again</Button>
         </PnxStateBlock>
-        <PnxStateBlock v-else-if="apps.length === 0" :icon="Package" title="No apps yet" />
-        <ul v-else class="grid gap-3 lg:grid-cols-2">
-            <li v-for="app in apps" :key="app.id" class="space-y-3 rounded-2xl border bg-card p-4">
-                <div class="flex flex-wrap items-start gap-2">
-                    <div class="mr-auto min-w-0">
-                        <p class="truncate font-display text-lg font-bold leading-tight">{{ app.name }}</p>
-                        <p class="tabular truncate text-xs text-muted-foreground">{{ app.id }}</p>
-                    </div>
-                    <Badge :variant="app.status === 'active' ? 'default' : 'secondary'">{{ app.status }}</Badge>
-                    <Badge :variant="app.verified ? 'default' : 'outline'">{{ app.verified ? 'verified' : 'unverified' }}</Badge>
-                </div>
-                <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-                    <dt class="text-muted-foreground">URL</dt><dd class="tabular break-all">{{ app.baseUrl }}</dd>
-                    <template v-if="app.returnUrlPrefixes.length">
-                        <dt class="text-muted-foreground">Returns</dt>
-                        <dd class="tabular break-all">{{ app.returnUrlPrefixes.join('  ') }}</dd>
-                    </template>
-                    <dt class="text-muted-foreground">Repo</dt>
-                    <dd class="tabular break-all">
-                        <a v-if="app.repoUrl" :href="app.repoUrl" target="_blank" rel="noopener noreferrer nofollow" class="underline-offset-2 hover:underline">{{ app.repoUrl }}</a>
-                        <span v-else class="text-muted-foreground">none</span>
-                    </dd>
-                    <dt class="text-muted-foreground">Owner</dt><dd>{{ app.owner?.name ?? 'none' }}</dd>
-                    <dt class="text-muted-foreground">Games</dt><dd class="tabular">{{ app.games }}</dd>
-                    <dt class="text-muted-foreground">Seen</dt><dd>{{ app.lastSeenAt ? timeAgo(app.lastSeenAt) : 'never' }}</dd>
-                </dl>
-                <div class="flex flex-wrap gap-2">
-                    <Button v-if="!app.verified" size="sm" variant="gem" :disabled="busy" @click="confirm = { kind: 'verify', app }">Verify</Button>
-                    <Button size="sm" variant="outline" :disabled="busy" @click="confirm = { kind: 'rotate', app }">Rotate key</Button>
-                    <Button size="sm" variant="outline" :disabled="busy" @click="editRepo(app)"><Code /> Repo</Button>
-                    <Button
-                        v-if="app.status === 'active'"
-                        size="sm"
-                        variant="ghost"
-                        class="text-destructive hover:text-destructive"
-                        :disabled="busy"
-                        @click="confirm = { kind: 'disable', app }"
-                    >Disable</Button>
-                    <Button v-else size="sm" variant="secondary" :disabled="busy" @click="update(app.id, { status: 'active' })">Enable</Button>
-                </div>
-            </li>
-        </ul>
 
-        <Card>
-            <CardHeader><CardTitle>Register an app</CardTitle></CardHeader>
-            <CardContent>
-                <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="submit">
-                    <div class="space-y-2">
-                        <Label for="app-id">App id</Label>
-                        <Input id="app-id" v-model="form.id" placeholder="casino" pattern="[a-z0-9\-]{2,40}" required />
+        <template v-else>
+            <section class="space-y-4">
+                <h2 class="flex items-center gap-2.5 text-2xl">To review <Badge v-if="queue.length" variant="secondary" class="tabular">{{ queue.length }}</Badge></h2>
+                <p v-if="!queue.length" class="flex items-center gap-2 rounded-2xl border bg-card px-4 py-4 text-sm text-muted-foreground"><Check class="size-4 text-success" aria-hidden="true" /> Nothing is waiting. New games show up here by themselves.</p>
+                <ul v-else class="space-y-4">
+                    <li v-for="app in queue" :key="app.id"><PnxReviewCard :app="app" :busy="busy" @verify="askVerify(app)" @disable="disabling = app" /></li>
+                </ul>
+            </section>
+
+            <section class="space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h2 class="text-xl">All other apps</h2>
+                    <div class="relative w-full sm:w-64">
+                        <Search class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                        <Input v-model="search" type="search" placeholder="Game, app or maker" class="pl-9" aria-label="Search apps" />
                     </div>
-                    <div class="space-y-2">
-                        <Label for="app-name">Name</Label>
-                        <Input id="app-name" v-model="form.name" placeholder="Polynux Casino" required />
-                    </div>
-                    <div class="space-y-2">
-                        <Label for="app-base">Base URL</Label>
-                        <Input id="app-base" v-model="baseUrl" placeholder="http://localhost:3200" required />
-                    </div>
-                    <div class="space-y-2">
-                        <div class="flex items-center gap-1.5">
-                            <Label for="app-prefixes">Return URL prefixes</Label>
-                            <TooltipProvider :delay-duration="100">
-                                <Tooltip>
-                                    <TooltipTrigger as-child>
-                                        <button type="button" class="text-muted-foreground hover:text-foreground" aria-label="What are return URL prefixes?"><CircleHelp class="size-4" /></button>
-                                    </TooltipTrigger>
-                                    <TooltipContent class="max-w-64">
-                                        Where the hub may send players back after they sign in from the app's own site (not the iframe). Other URLs are refused. Separate several with commas.
-                                    </TooltipContent>
-                                </Tooltip>
-                            </TooltipProvider>
+                </div>
+                <PnxStateBlock v-if="!rest.length" :icon="Package" :title="search ? 'Nothing found' : 'No apps yet'" />
+                <ul v-else class="divide-y rounded-2xl border bg-card">
+                    <li v-for="app in rest" :key="app.id" class="relative flex items-center gap-3 px-4 py-3 transition-colors hover:bg-accent/40">
+                        <div class="flex shrink-0 -space-x-3">
+                            <PnxGameIcon v-for="g in active(app).slice(0, 3)" :key="g.slug" :icon="g.icon" :accent="gameAccent(g)" :name="g.name" size="sm" class="ring-2 ring-card" />
+                            <span v-if="!active(app).length" class="flex size-9 items-center justify-center rounded-xl bg-muted text-muted-foreground"><Package class="size-4" aria-hidden="true" /></span>
                         </div>
-                        <Input id="app-prefixes" v-model="prefixes" placeholder="http://localhost:3200/" required />
-                    </div>
-                    <div class="sm:col-span-2">
-                        <Button type="submit" variant="chunky" :disabled="busy">Create app</Button>
-                    </div>
-                </form>
-            </CardContent>
-        </Card>
+                        <div class="min-w-0 flex-1">
+                            <Link :href="`/settings/developer/apps/${encodeURIComponent(app.id)}`" class="block truncate font-semibold leading-tight outline-none after:absolute after:inset-0 after:content-['']">{{ app.name }}</Link>
+                            <p class="truncate text-xs text-muted-foreground">
+                                {{ app.owner?.name ?? 'Run by the hub' }} · {{ active(app).length === 0 ? 'no games' : active(app).length === 1 ? '1 game' : `${active(app).length} games` }} · {{ app.lastSeenAt ? `seen ${timeAgo(app.lastSeenAt)}` : 'never connected' }}
+                            </p>
+                        </div>
+                        <span v-if="players(app)" class="shrink-0 text-xs text-muted-foreground max-sm:hidden">{{ players(app) }} {{ players(app) === 1 ? 'player' : 'players' }} this week</span>
+                        <PnxStatusPill v-if="active(app).length || app.status === 'disabled'" :status="appStatus(app)" />
+                        <Button v-if="app.status === 'active' && !app.verified && active(app).length" size="sm" variant="outline" class="relative z-10" :disabled="busy" @click="askVerify(app)">Verify</Button>
+                        <Button v-if="app.status === 'disabled'" size="sm" variant="outline" class="relative z-10" :disabled="busy" @click="setStatus(app.id, 'active')">Enable</Button>
+                    </li>
+                </ul>
+            </section>
+        </template>
 
-        <Card>
-            <CardHeader><CardTitle>Password reset link</CardTitle></CardHeader>
-            <CardContent class="space-y-3">
-                <form class="grid gap-2" @submit.prevent="makeResetLink">
-                    <Label for="reset-email">Player email</Label>
-                    <div class="flex items-center gap-2">
-                        <Input id="reset-email" v-model="resetEmail" type="email" class="flex-1" required />
-                        <Button type="submit" variant="outline" :disabled="busy">Create link</Button>
-                    </div>
-                </form>
-                <code v-if="resetUrl" class="block break-all rounded-xl bg-muted p-3 font-mono text-xs">{{ resetUrl }}</code>
-                <p v-if="resetUrl" class="text-xs text-muted-foreground">1 use, 1 hour</p>
-            </CardContent>
-        </Card>
+        <PnxConfirmDialog
+            v-model:open="verifyOpen"
+            :title="`Verify ${verifying?.name}?`"
+            text="Everyone can play its public games, their stars start to count, and players get the gems for levels they already reached."
+            action="Verify"
+            variant="chunky"
+            :busy="busy"
+            @confirm="confirmVerify"
+        >
+            <label v-if="drafts.length" class="flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm">
+                <input v-model="publish" type="checkbox" class="mt-0.5 size-4 accent-primary">
+                <span>
+                    <span class="font-semibold">Also make {{ drafts.map(g => g.name).join(', ') }} public</span>
+                    <span class="block text-muted-foreground">The maker has {{ drafts.length === 1 ? 'it' : 'them' }} hidden. Without this, {{ drafts.length === 1 ? 'it stays' : 'they stay' }} hidden after you verify.</span>
+                </span>
+            </label>
+        </PnxConfirmDialog>
+        <PnxConfirmDialog
+            v-model:open="disableOpen"
+            :title="`Disable ${disabling?.name}?`"
+            text="Nobody can play its games, and only an admin can turn it back on."
+            action="Disable"
+            :busy="busy"
+            @confirm="confirmDisable"
+        />
 
-        <Dialog v-model:open="keyOpen">
-            <DialogContent>
+        <Dialog v-model:open="registerOpen">
+            <DialogContent class="sm:max-w-lg">
                 <DialogHeader>
-                    <DialogTitle>API key for {{ revealedKey?.appId }}</DialogTitle>
-                    <DialogDescription>Shown once. Copy it now.</DialogDescription>
+                    <DialogTitle>Register an app</DialogTitle>
+                    <DialogDescription>It becomes yours and still has to be verified.</DialogDescription>
                 </DialogHeader>
-                <code class="block break-all rounded-xl bg-muted p-3 font-mono text-sm">{{ revealedKey?.apiKey }}</code>
-                <Button variant="chunky" @click="revealedKey && copyText(revealedKey.apiKey)">
-                    <Check v-if="copied" /><Copy v-else /> {{ copied ? 'Copied' : 'Copy key' }}
-                </Button>
+                <PnxRegisterAppForm :busy="busy" @submit="register" />
             </DialogContent>
         </Dialog>
-
-        <Dialog v-model:open="repoOpen">
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Repo for {{ repoEdit?.name }}</DialogTitle>
-                    <DialogDescription>Empty clears it</DialogDescription>
-                </DialogHeader>
-                <form class="space-y-4" @submit.prevent="saveRepo">
-                    <div class="space-y-2">
-                        <Label for="app-repo">Repo URL</Label>
-                        <Input id="app-repo" v-model="repoText" type="url" placeholder="https://github.com/me/my-game" />
-                    </div>
-                    <DialogFooter class="gap-2">
-                        <Button type="button" variant="outline" @click="repoEdit = null">Cancel</Button>
-                        <Button type="submit" variant="chunky" :disabled="busy">Save</Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
-
-        <Dialog v-model:open="confirmOpen">
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>{{ confirmCopy?.title }} {{ confirm?.app.name }}?</DialogTitle>
-                    <DialogDescription>{{ confirmCopy?.text }}</DialogDescription>
-                </DialogHeader>
-                <DialogFooter class="gap-2">
-                    <Button variant="outline" @click="confirm = null">Cancel</Button>
-                    <Button :variant="confirmCopy?.variant ?? 'destructive'" :disabled="busy" @click="runConfirm">
-                        {{ confirmCopy?.action }}
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+        <PnxSecretDialog :secret="revealedKey?.apiKey" :title="`API key for ${revealedKey?.appId}`" @close="revealedKey = null">
+            Store it as <code class="font-mono">PNX_APP_KEY</code> on the game's server. You only see it now.
+        </PnxSecretDialog>
     </div>
 </template>

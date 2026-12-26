@@ -1,31 +1,25 @@
 <script setup lang="ts">
-import { Gamepad2, Play, TriangleAlert } from 'lucide-vue-next'
+import { EyeOff, Gamepad2, Pencil, Play, TriangleAlert } from 'lucide-vue-next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { gameStatus } from '#shared/game-status'
 import { parseGameVideo } from '#shared/game-video'
 
 const props = defineProps<{ slug: string }>()
 const slug = computed(() => props.slug)
 const { data, pending, error, refresh } = useGame(slug)
-const { me, loggedIn } = useMe()
+const { me, loggedIn, isAdmin } = useMe()
 
 const game = computed(() => data.value?.game ?? null)
 const isOwn = computed(() => !!me.value && game.value?.app.owner?.id === me.value.id)
-const visibilityNotice = computed(() => {
-    const g = game.value
-    if (!g) return null
-    if (g.visibility === 'draft') {
-        if (isOwn.value) return 'Draft: only visible to you and admins'
-        const maker = g.app.owner?.name
-        return maker ? `Draft by ${maker}: only visible to them and admins` : 'Draft: only visible to the maker and admins'
-    }
-    if (!g.counts) {
-        return isOwn.value
-            ? 'Unverified: only visible to you and admins — no star count, no bounties'
-            : 'Unverified: only visible to the maker and admins — no star count, no bounties'
-    }
+const canManage = computed(() => isOwn.value || isAdmin.value)
+const status = computed(() => (game.value ? gameStatus(game.value, game.value.app) : 'live'))
+const manageTo = computed(() => (game.value ? `/settings/developer/apps/${encodeURIComponent(game.value.app.id)}/games/${encodeURIComponent(game.value.slug)}` : ''))
+const notice = computed(() => {
+    if (status.value === 'draft') return isOwn.value ? 'This game is hidden. Make it public so an admin can list it for everyone.' : 'The maker keeps this game hidden.'
+    if (status.value === 'review') return isOwn.value ? "Only you and admins see this game until an admin verifies it. Its stars don't count yet." : 'This game waits for an admin to verify it.'
     return null
 })
 const accent = computed(() => (game.value ? gameAccent(game.value) : 'var(--primary)'))
@@ -76,29 +70,30 @@ const live = computed(() => counts.value[slug.value] ?? 0)
                                 <h1 class="text-3xl sm:text-4xl">{{ game.name }}</h1>
                                 <PnxHotBadge v-if="game.hot" />
                                 <Badge v-if="live" variant="outline" class="gap-1.5 bg-background/70" :title="`${live} playing now`">
-                                    <span class="size-1.5 rounded-full bg-emerald-400 motion-safe:animate-pulse" aria-hidden="true" />{{ live }} playing
+                                    <span class="size-1.5 rounded-full bg-success motion-safe:animate-pulse" aria-hidden="true" />{{ live }} playing
                                 </Badge>
-                                <Badge v-if="game.visibility === 'draft'" variant="secondary">Draft</Badge>
-                                <Badge v-else-if="!game.app.verified" variant="secondary">New</Badge>
-                                <Badge v-if="game.offline" variant="outline" class="bg-background/70">offline?</Badge>
+                                <PnxStatusPill v-if="status !== 'live'" :status="status" />
+                                <Badge v-else-if="game.offline" variant="outline" class="bg-background/70" title="The game's server hasn't been seen for a day">Might be offline</Badge>
                             </div>
                             <p v-if="game.tagline" class="text-muted-foreground">{{ game.tagline }}</p>
-                            <PnxGameMaker :app="game.app" class="pt-1" />
+                            <PnxGameMaker :app="game.app" :game-name="game.name" class="pt-1" />
                         </div>
                     </div>
                     <div class="flex flex-col gap-2" :class="hasMedia ? '' : 'sm:items-end'">
                         <Button variant="chunky" size="lg" as-child>
                             <Link :href="loggedIn ? `/play/${game.slug}` : withRedirect('/login', `/play/${game.slug}`)"><Play /> Play</Link>
                         </Button>
+                        <Button v-if="canManage" variant="ghost" as-child><Link :href="manageTo"><Pencil /> Edit game</Link></Button>
                         <p v-if="!loggedIn" class="text-xs text-muted-foreground" :class="hasMedia ? 'text-center' : ''">Sign in to play</p>
                     </div>
                 </div>
             </section>
 
-            <p v-if="visibilityNotice" class="flex items-center gap-2 rounded-2xl border bg-muted/50 px-4 py-3 text-sm text-muted-foreground">
-                <TriangleAlert class="size-4 shrink-0" aria-hidden="true" />
-                {{ visibilityNotice }}
-            </p>
+            <div v-if="notice" class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border bg-card px-4 py-3 text-sm">
+                <EyeOff class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <p class="min-w-0 flex-1">{{ notice }}</p>
+                <Button v-if="isAdmin && !game.app.verified" size="sm" variant="outline" as-child><Link href="/admin/apps">Review</Link></Button>
+            </div>
 
             <div class="grid gap-6 lg:grid-cols-3">
                 <div class="space-y-6 lg:col-span-2">

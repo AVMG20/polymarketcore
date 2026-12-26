@@ -116,11 +116,11 @@ async function submitPassword() {
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>Developer</CardTitle>
+                        <CardTitle>Making games</CardTitle>
                     </CardHeader>
                     <CardContent class="flex flex-wrap gap-2">
-                        <Button variant="outline" as-child><Link href="/settings/developer">Developer tokens</Link></Button>
-                        <Button variant="ghost" as-child><Link href="/developers">Guide</Link></Button>
+                        <Button variant="outline" as-child><Link href="/settings/developer">My games</Link></Button>
+                        <Button variant="ghost" as-child><Link href="/developers">Agent guide</Link></Button>
                     </CardContent>
                 </Card>
             </div>

@@ -5,12 +5,13 @@ export interface NewAppInput {
     id: string
     name: string
     baseUrl: string
-    returnUrlPrefixes: string[]
+    returnUrlPrefixes?: string[]
+    repoUrl?: string | null
 }
 
 /**
  * Admin app registry. `revealedKey` holds the plaintext key from the last
- * create or rotate: it is shown once and never retrievable again.
+ * create: it is shown once and never retrievable again.
  */
 export function useAdminApps() {
     const { data, pending, error, refresh } = useResource('pnx-admin-apps', () => apiFetch<AppsResponse>('/api/admin/apps'))
@@ -22,6 +23,7 @@ export function useAdminApps() {
         try {
             const res = await fn()
             await refresh()
+            clearResource('pnx-games')
             return res
         } catch (e) {
             toast.error(apiErrorMessage(e, fallback))
@@ -37,27 +39,17 @@ export function useAdminApps() {
         return res
     }
 
-    async function rotateKey(appId: string) {
-        const res = await act(() => apiFetch<AppKeyResponse>(`/api/admin/apps/${encodeURIComponent(appId)}/rotate-key`, { method: 'POST' }), 'Could not rotate the key')
-        if (res) revealedKey.value = { appId: res.app.id, apiKey: res.apiKey }
-        return res
+    /** Switch an app on or off. An owner can't switch on what an admin switched off. */
+    function setStatus(appId: string, status: AppInfo['status']) {
+        return act(() => apiFetch<{ app: AppInfo }>(`/api/admin/apps/${encodeURIComponent(appId)}`, { method: 'PATCH', body: { status } }), 'Could not update the app')
     }
 
-    function update(appId: string, changes: Partial<Pick<AppInfo, 'name' | 'baseUrl' | 'returnUrlPrefixes' | 'repoUrl' | 'status'>>) {
-        return act(() => apiFetch<{ app: AppInfo }>(`/api/admin/apps/${encodeURIComponent(appId)}`, { method: 'PATCH', body: changes }), 'Could not update the app')
-    }
-
-    /** Verify an app; pays its players' outstanding bounties once. */
-    function verify(appId: string) {
-        return act(() => apiFetch<VerifyAppResponse>(`/api/admin/apps/${encodeURIComponent(appId)}/verify`, { method: 'POST' }), 'Could not verify the app')
-    }
-
-    /** A one-time password reset link for a player (there is no email provider). */
-    async function resetLink(email: string) {
-        return act(() => apiFetch<{ url: string, expiresInMinutes: number }>('/api/admin/password-reset', { method: 'POST', body: { email } }), 'Could not create a reset link')
+    /** Verify an app, which lists its public games and pays its players' outstanding bounties once. `publish` also makes its drafts public. */
+    function verify(appId: string, publish = false) {
+        return act(() => apiFetch<VerifyAppResponse>(`/api/admin/apps/${encodeURIComponent(appId)}/verify`, { method: 'POST', body: { publish } }), 'Could not verify the app')
     }
 
     const apps = computed(() => data.value?.apps ?? [])
 
-    return { apps, pending, error, busy, revealedKey, refresh, create, rotateKey, update, verify, resetLink }
+    return { apps, pending, error, busy, revealedKey, refresh, create, setStatus, verify }
 }

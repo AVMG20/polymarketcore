@@ -5,7 +5,7 @@ import { isGithubUrl } from '#shared/app-urls'
 import type { GameSummary } from '#shared/types/api'
 
 /** Who made a game and where its code lives: the owner's avatar and name, the app, a repo button. */
-const props = defineProps<{ app: GameSummary['app'] }>()
+const props = defineProps<{ app: GameSummary['app'], gameName?: string }>()
 
 const owner = computed(() => props.app.owner)
 const repo = computed(() => props.app.repoUrl)
@@ -29,7 +29,8 @@ const repoLabel = computed(() => (repo.value ? repo.value.replace(/^https:\/\/(w
                 </TooltipTrigger>
                 <TooltipContent>Maker</TooltipContent>
             </Tooltip>
-            <Tooltip>
+            <!-- Most apps hold one game of the same name: only say it when it adds something. -->
+            <Tooltip v-if="app.name !== gameName">
                 <TooltipTrigger as-child>
                     <span class="inline-flex h-7 min-w-0 items-center gap-1 rounded-full bg-background/50 px-2.5 text-muted-foreground outline-none backdrop-blur focus-visible:ring-3 focus-visible:ring-ring/50" tabindex="0">
                         <Package class="size-3.5 shrink-0" aria-hidden="true" />

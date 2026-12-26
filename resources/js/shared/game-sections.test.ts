@@ -31,59 +31,41 @@ function game(overrides: Partial<GameSummary> & { slug: string, ownerId?: string
         createdAt: '2026-01-01T00:00:00.000Z',
         players: 0,
         playSeconds: 0,
+        weekPlayers: 0,
         hot: false,
+        playedAt: null,
         ...rest
     }
 }
 
 describe('groupGameSections', () => {
-    it('separates other players drafts into an admin-only section instead of Your drafts', () => {
-        const sections = groupGameSections([
-            game({ slug: 'casino', ownerId: 'avmg', verified: true }),
-            game({ slug: 'nitro-rush', ownerId: 'cylosix', verified: false, visibility: 'draft' })
-        ], 'avmg')
+    const slugs = (games: GameSummary[], viewer: string | null) => groupGameSections(games, viewer).map(s => ({ key: s.key, slugs: s.games.map(g => g.slug) }))
 
-        expect(sections.map(s => ({ key: s.key, title: s.title, adminOnly: s.adminOnly, slugs: s.games.map(g => g.slug) }))).toEqual([
-            { key: 'games', title: 'Games', adminOnly: false, slugs: ['casino'] },
-            { key: 'other-drafts', title: 'Other drafts', adminOnly: true, slugs: ['nitro-rush'] }
-        ])
-        expect(sections[1]!.note).toContain('maker and admins')
-    })
-
-    it('keeps own drafts and own unverified games separate from other makers games', () => {
-        const sections = groupGameSections([
-            game({ slug: 'pub', ownerId: 'other', verified: true }),
-            game({ slug: 'my-new', ownerId: 'avmg', verified: false, visibility: 'public' }),
-            game({ slug: 'their-new', ownerId: 'cylosix', verified: false, visibility: 'public' }),
-            game({ slug: 'my-draft', ownerId: 'avmg', verified: false, visibility: 'draft' }),
-            game({ slug: 'their-draft', ownerId: 'cylosix', verified: false, visibility: 'draft' }),
-            game({ slug: 'unowned-draft', ownerId: null, verified: false, visibility: 'draft' })
-        ], 'avmg')
-
-        expect(sections.map(s => ({ key: s.key, title: s.title, adminOnly: s.adminOnly, slugs: s.games.map(g => g.slug) }))).toEqual([
-            { key: 'games', title: 'Games', adminOnly: false, slugs: ['pub'] },
-            { key: 'new', title: 'New', adminOnly: false, slugs: ['my-new'] },
-            { key: 'other-new', title: 'Unverified', adminOnly: true, slugs: ['their-new'] },
-            { key: 'drafts', title: 'Your drafts', adminOnly: false, slugs: ['my-draft'] },
-            { key: 'other-drafts', title: 'Other drafts', adminOnly: true, slugs: ['their-draft', 'unowned-draft'] }
+    it("shows the viewer's drafts and unverified games apart from the listed ones", () => {
+        expect(slugs([
+            game({ slug: 'casino', ownerId: 'cylosix' }),
+            game({ slug: 'my-new', ownerId: 'avmg', verified: false }),
+            game({ slug: 'my-draft', ownerId: 'avmg', visibility: 'draft' })
+        ], 'avmg')).toEqual([
+            { key: 'games', slugs: ['casino'] },
+            { key: 'yours', slugs: ['my-new', 'my-draft'] }
         ])
     })
 
-    it('preserves incoming order within each section', () => {
-        const sections = groupGameSections([
-            game({ slug: 'd2', ownerId: 'cylosix', visibility: 'draft' }),
-            game({ slug: 'd1', ownerId: 'bob', visibility: 'draft' })
-        ], 'avmg')
-
-        expect(sections).toHaveLength(1)
-        expect(sections[0]!.games.map(g => g.slug)).toEqual(['d2', 'd1'])
+    it("leaves out other makers' unlisted games, which only admins receive", () => {
+        expect(slugs([
+            game({ slug: 'casino' }),
+            game({ slug: 'their-draft', ownerId: 'cylosix', visibility: 'draft' }),
+            game({ slug: 'their-new', ownerId: 'cylosix', verified: false }),
+            game({ slug: 'unowned-draft', ownerId: null, visibility: 'draft' })
+        ], 'avmg')).toEqual([{ key: 'games', slugs: ['casino'] }])
     })
 
-    it('treats drafts as other-drafts when viewerId is null', () => {
-        const sections = groupGameSections([
-            game({ slug: 'd1', ownerId: 'cylosix', visibility: 'draft' })
-        ], null)
+    it('has no own games when signed out', () => {
+        expect(slugs([game({ slug: 'unowned', ownerId: null, visibility: 'draft' })], null)).toEqual([])
+    })
 
-        expect(sections.map(s => s.key)).toEqual(['other-drafts'])
+    it('keeps the incoming order', () => {
+        expect(slugs([game({ slug: 'b' }), game({ slug: 'a' })], null)).toEqual([{ key: 'games', slugs: ['b', 'a'] }])
     })
 })

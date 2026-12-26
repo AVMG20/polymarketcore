@@ -88,9 +88,13 @@ Expose `gem`, `star`, `coin`, `success` to Tailwind with `@theme inline` (`--col
   **Star chip** likewise in amber with a star glyph. The same components everywhere.
 - **Star track**: 10 small rounded squares per game, filled amber when unlocked, with the star name in
   a tooltip. Used on profiles, game pages and the leaderboard.
+- **Game tile**: a 16:9 cover with nothing on top but one label (Hot, New, or its status) at the bottom left and who is
+  playing at the bottom right, so logos stay readable. Icon, name, tagline and one line of facts sit under it, without
+  a card around them. Hover and focus draw a grape ring around the cover. Two columns on phones, three from `lg`.
+- **Status pill**: a dot and one word for where a game stands: green Live, amber In review, grey Draft or Retired, red Off.
 - **Chunky button** variant: `shadow-[0_3px_0_0_color-mix(in_oklch,var(--primary)_60%,black)]`,
   `active:translate-y-[2px] active:shadow-none`.
 - Cards: `rounded-2xl`, 1px border, no heavy shadows. Background has a very subtle dotted grid.
-- Motion: small springy scale on hover for game tiles; the daily claim shows gems flying into the wallet
+- Motion: the daily claim shows gems flying into the wallet
   chip (respect `prefers-reduced-motion`). One celebratory moment per action, nothing ambient.
 - Copy: short, plain, game-like. No marketing fluff.

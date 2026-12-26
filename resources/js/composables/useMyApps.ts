@@ -29,6 +29,13 @@ export interface UpdateOwnGamePayload {
     visibility?: 'draft' | 'public'
 }
 
+async function patchGame(appId: string, slug: string, body: UpdateOwnGamePayload): Promise<OwnedGame> {
+    const { game } = await apiFetch<{ game: OwnedGame }>(`/api/me/apps/${encodeURIComponent(appId)}/games/${encodeURIComponent(slug)}`, { method: 'PATCH', body })
+    clearResource('pnx-games')
+    clearResource(`pnx-game-${slug}`)
+    return game
+}
+
 /** The signed-in player's registered apps (`/api/me/apps`). */
 export function useMyApps() {
     const { data, pending, error, refresh } = useResource('pnx-my-apps', () => apiFetch<MyAppsResponse>('/api/me/apps'))
@@ -51,24 +58,29 @@ export function useMyApps() {
         }
     }
 
-    async function update(id: string, body: UpdateOwnAppPayload): Promise<AppInfo | null> {
-        busy.value = id
+    /** Edit one of the listed games in place (`busy` holds its slug meanwhile). */
+    async function updateGame(appId: string, slug: string, body: UpdateOwnGamePayload): Promise<OwnedGame | null> {
+        busy.value = slug
         try {
-            const res = await apiFetch<{ app: AppInfo }>(`/api/me/apps/${encodeURIComponent(id)}`, { method: 'PATCH', body })
-            if (data.value) data.value = { apps: data.value.apps.map(a => (a.id === id ? res.app : a)) }
-            return res.app
+            const game = await patchGame(appId, slug, body)
+            if (data.value) {
+                data.value = {
+                    apps: data.value.apps.map(a => (a.id === appId ? { ...a, gameList: a.gameList.map(g => (g.slug === slug ? game : g)) } : a))
+                }
+            }
+            return game
         } catch (e) {
-            toast.error(apiErrorMessage(e, 'Could not update the app'))
+            toast.error(apiErrorMessage(e, 'Could not update the game'))
             return null
         } finally {
             busy.value = null
         }
     }
 
-    return { apps, pending, error, busy, revealedKey, refresh, create, update }
+    return { apps, pending, error, busy, revealedKey, refresh, create, updateGame }
 }
 
-/** One app owned by the signed-in player and all of its registered games (`/api/me/apps/:id`). */
+/** One app the player may manage (theirs, or any for an admin) and all of its games (`/api/me/apps/:id`). */
 export function useMyApp(id: MaybeRefOrGetter<string>) {
     const { data, pending, error, refresh } = useResource(
         () => `pnx-my-app-${toValue(id)}`,
@@ -114,19 +126,10 @@ export function useMyApp(id: MaybeRefOrGetter<string>) {
     async function updateGame(slug: string, body: UpdateOwnGamePayload): Promise<OwnedGame | null> {
         gameBusy.value = slug
         try {
-            const res = await apiFetch<{ game: OwnedGame }>(
-                `/api/me/apps/${encodeURIComponent(toValue(id))}/games/${encodeURIComponent(slug)}`,
-                { method: 'PATCH', body }
-            )
-            if (data.value) {
-                data.value = {
-                    ...data.value,
-                    games: data.value.games.map(g => (g.slug === slug ? res.game : g))
-                }
-            }
-            clearResource('pnx-games')
-            clearResource(`pnx-game-${slug}`)
-            return res.game
+            const game = await patchGame(toValue(id), slug, body)
+            if (data.value) data.value = { ...data.value, games: data.value.games.map(g => (g.slug === slug ? game : g)) }
+            clearResource('pnx-my-apps')
+            return game
         } catch (e) {
             toast.error(apiErrorMessage(e, 'Could not update the game'))
             return null

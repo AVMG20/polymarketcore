@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Clock, ListOrdered, Pencil, RotateCcw, Sparkles, Star, Users } from 'lucide-vue-next'
+import { Check, Clock, Flame, ListOrdered, Pencil, RotateCcw, Star } from 'lucide-vue-next'
 import type { Component } from 'vue'
 import { Button } from '@/components/ui/button'
 import type { GameSort } from '@/composables/useGameSort'
@@ -9,11 +9,10 @@ const { data, pending, error, refresh } = useGames()
 const { sort, options, games, editing, toggleEditing, move, reset, hasOrder } = useGameSort(data)
 
 const SORTS: Record<GameSort, { label: string, icon: Component }> = {
-    mine: { label: 'Mine', icon: ListOrdered },
-    featured: { label: 'Featured', icon: Sparkles },
-    newest: { label: 'Newest', icon: Clock },
-    stars: { label: 'Stars', icon: Star },
-    popular: { label: 'Popular', icon: Users }
+    popular: { label: 'Popular', icon: Flame },
+    newest: { label: 'New', icon: Clock },
+    stars: { label: 'My stars', icon: Star },
+    mine: { label: 'My order', icon: ListOrdered }
 }
 const sortOptions = computed(() => options.value.map(value => ({ value, ...SORTS[value] })))
 </script>
@@ -27,10 +26,10 @@ const sortOptions = computed(() => options.value.map(value => ({ value, ...SORTS
                     <Button v-if="editing && hasOrder" size="icon-sm" variant="ghost" aria-label="Reset order" title="Reset" @click="reset()">
                         <RotateCcw />
                     </Button>
-                    <Button size="sm" :variant="editing ? 'default' : 'outline'" :aria-pressed="editing" :title="editing ? 'Done' : 'Edit order'" @click="toggleEditing()">
+                    <Button size="sm" :variant="editing ? 'default' : 'outline'" :aria-pressed="editing" :title="editing ? 'Done' : 'Reorder'" @click="toggleEditing()">
                         <component :is="editing ? Check : Pencil" />
-                        <span class="hidden sm:inline">{{ editing ? 'Done' : 'Edit order' }}</span>
-                        <span class="sr-only sm:hidden">{{ editing ? 'Done' : 'Edit order' }}</span>
+                        <span class="hidden sm:inline">{{ editing ? 'Done' : 'Reorder' }}</span>
+                        <span class="sr-only sm:hidden">{{ editing ? 'Done' : 'Reorder' }}</span>
                     </Button>
                 </template>
                 <PnxSegmented v-model="sort" :options="sortOptions" label="Sort games" icons-on-mobile />

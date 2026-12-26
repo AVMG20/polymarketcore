@@ -84,6 +84,7 @@ declare global {
   const useAdminPlayers: typeof import('./composables/useAdminPlayers').useAdminPlayers
   const useAttrs: typeof import('vue').useAttrs
   const useAuthActions: typeof import('./composables/useAuthActions').useAuthActions
+  const useAwaitingReview: typeof import('./composables/useAwaitingReview').useAwaitingReview
   const useClaim: typeof import('./composables/useClaim').useClaim
   const useColorMode: typeof import('./composables/useColorMode').useColorMode
   const useCopy: typeof import('./composables/useCopy').useCopy
@@ -95,6 +96,7 @@ declare global {
   const useFeed: typeof import('./composables/useHubData').useFeed
   const useFeedStream: typeof import('./composables/useFeedStream').useFeedStream
   const useGame: typeof import('./composables/useHubData').useGame
+  const useGameEditor: typeof import('./composables/useGameEditor').useGameEditor
   const useGameLaunch: typeof import('./composables/useGameLaunch').useGameLaunch
   const useGameSort: typeof import('./composables/useGameSort').useGameSort
   const useGames: typeof import('./composables/useHubData').useGames
@@ -134,6 +136,9 @@ declare global {
   // @ts-ignore
   export type { NewAppInput } from './composables/useAdminApps'
   import('./composables/useAdminApps')
+  // @ts-ignore
+  export type { IconMode } from './composables/useGameEditor'
+  import('./composables/useGameEditor')
   // @ts-ignore
   export type { GameSort } from './composables/useGameSort'
   import('./composables/useGameSort')
@@ -232,6 +237,7 @@ declare module 'vue' {
     readonly useAdminPlayers: UnwrapRef<typeof import('./composables/useAdminPlayers')['useAdminPlayers']>
     readonly useAttrs: UnwrapRef<typeof import('vue')['useAttrs']>
     readonly useAuthActions: UnwrapRef<typeof import('./composables/useAuthActions')['useAuthActions']>
+    readonly useAwaitingReview: UnwrapRef<typeof import('./composables/useAwaitingReview')['useAwaitingReview']>
     readonly useClaim: UnwrapRef<typeof import('./composables/useClaim')['useClaim']>
     readonly useColorMode: UnwrapRef<typeof import('./composables/useColorMode')['useColorMode']>
     readonly useCopy: UnwrapRef<typeof import('./composables/useCopy')['useCopy']>
@@ -243,6 +249,7 @@ declare module 'vue' {
     readonly useFeed: UnwrapRef<typeof import('./composables/useHubData')['useFeed']>
     readonly useFeedStream: UnwrapRef<typeof import('./composables/useFeedStream')['useFeedStream']>
     readonly useGame: UnwrapRef<typeof import('./composables/useHubData')['useGame']>
+    readonly useGameEditor: UnwrapRef<typeof import('./composables/useGameEditor')['useGameEditor']>
     readonly useGameLaunch: UnwrapRef<typeof import('./composables/useGameLaunch')['useGameLaunch']>
     readonly useGameSort: UnwrapRef<typeof import('./composables/useGameSort')['useGameSort']>
     readonly useGames: UnwrapRef<typeof import('./composables/useHubData')['useGames']>

@@ -1,39 +1,23 @@
 <script setup lang="ts">
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Gamepad2, GripVertical, Shield } from 'lucide-vue-next'
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Gamepad2, GripVertical } from 'lucide-vue-next'
 import { Skeleton } from '@/components/ui/skeleton'
 import { groupGameSections } from '#shared/game-sections'
 import type { GameSummary } from '#shared/types/api'
 
 /**
- * Games, sectioned: verified ("Games"), unverified ("New" for yours,
- * "Unverified" for others an admin sees), and drafts ("Your drafts" vs
- * "Other drafts" for admins), each in the incoming order.
- * `untitledFirst` drops the "Games" heading when that section comes first.
+ * Games, sectioned: the listed ones, then the viewer's own that aren't listed
+ * yet, each in the incoming order.
+ * `untitledFirst` drops the first heading when it is the listed games.
  * `editing`: cards move by drag (pointer events, so touch works: from the grip
  * on touch, anywhere with a mouse) or with the arrow buttons and keys. Every
  * move emits `move(slug, toSlug)` within a section; the parent reorders.
- * `limit` caps the cards shown across all sections (in section order); when
- * some are cut, the first heading links to `moreTo`.
  */
-const props = defineProps<{ games: GameSummary[], pending?: boolean, error?: boolean, untitledFirst?: boolean, editing?: boolean, limit?: number, moreTo?: string }>()
+const props = defineProps<{ games: GameSummary[], pending?: boolean, error?: boolean, untitledFirst?: boolean, editing?: boolean }>()
 const emit = defineEmits<{ retry: [], move: [slug: string, to: string] }>()
 const { me } = useMe()
 
-const allSections = computed(() => groupGameSections(props.games, me.value?.id ?? null))
-
-const sections = computed(() => {
-    let left = props.limit ?? Number.POSITIVE_INFINITY
-    return allSections.value
-        .map((s) => {
-            const games = s.games.slice(0, Math.max(0, left))
-            left -= games.length
-            return { ...s, games }
-        })
-        .filter(s => s.games.length > 0)
-})
-const truncated = computed(() => allSections.value.reduce((n, s) => n + s.games.length, 0) > sections.value.reduce((n, s) => n + s.games.length, 0))
+const sections = computed(() => groupGameSections(props.games, me.value?.id ?? null))
 
 const sectionOf = (slug: string) => sections.value.find(s => s.games.some(g => g.slug === slug))?.games ?? []
 
@@ -178,9 +162,12 @@ onBeforeUnmount(stopDrag)
 </script>
 
 <template>
-    <div class="space-y-8">
-        <div v-if="pending" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
-            <Skeleton v-for="i in 3" :key="i" class="h-80 rounded-2xl" />
+    <div class="space-y-12">
+        <div v-if="pending" class="grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-9 lg:grid-cols-3" aria-hidden="true">
+            <div v-for="i in 6" :key="i" class="space-y-3">
+                <Skeleton class="aspect-video rounded-2xl" />
+                <Skeleton class="h-4 w-2/3" />
+            </div>
         </div>
         <PnxStateBlock v-else-if="error" :icon="Gamepad2" tone="error" title="Couldn't load the games">
             <Button variant="outline" @click="$emit('retry')">Try again</Button>
@@ -188,16 +175,13 @@ onBeforeUnmount(stopDrag)
         <PnxStateBlock v-else-if="sections.length === 0" :icon="Gamepad2" title="No games yet">
             <Button variant="outline" as-child><Link href="/developers">Make one</Link></Button>
         </PnxStateBlock>
-        <section v-for="(section, si) in sections" :key="section.key" class="space-y-3" :aria-label="section.title">
-            <div v-if="!(untitledFirst && si === 0 && section.key === 'games')" class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        <section v-for="(section, si) in sections" :key="section.key" class="space-y-4" :aria-label="section.title">
+            <div v-if="!(untitledFirst && si === 0 && section.key === 'games')" class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <h2 class="text-xl">{{ section.title }}</h2>
-                <Badge v-if="section.adminOnly" variant="outline" class="gap-1">
-                    <Shield class="size-3" aria-hidden="true" />Admin
-                </Badge>
                 <p v-if="section.note" class="text-sm text-muted-foreground">{{ section.note }}</p>
-                <Link v-if="si === 0 && truncated && moreTo" :href="moreTo" class="ml-auto text-sm font-medium text-primary">See all</Link>
+                <Link v-if="section.key === 'yours'" href="/settings/developer" class="ml-auto text-sm font-medium text-primary hover:underline">Manage</Link>
             </div>
-            <div class="relative grid gap-4 sm:grid-cols-2 lg:grid-cols-3" :class="editing ? 'select-none' : ''">
+            <div class="relative grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-9 lg:grid-cols-3" :class="editing ? 'select-none' : ''">
                 <div
                     v-for="(game, gi) in section.games"
                     :key="game.slug"

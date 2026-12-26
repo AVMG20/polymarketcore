@@ -41,11 +41,11 @@ const pages = computed(() => {
             { to: '/gems', label: 'Gem history', icon: Gem },
             { to: '/settings', label: 'Settings', icon: Settings },
             { to: '/settings/emblem', label: 'Emblem', icon: Palette },
-            { to: '/settings/developer', label: 'Developer', icon: Code }
+            { to: '/settings/developer', label: 'My games', icon: Code }
         )
     }
     if (isAdmin.value) {
-        list.push({ to: '/admin/apps', label: 'Admin apps', icon: Shield }, { to: '/admin/players', label: 'Admin players', icon: Users })
+        list.push({ to: '/admin/apps', label: 'Admin games', icon: Shield }, { to: '/admin/players', label: 'Admin players', icon: Users })
     }
     return list
 })
