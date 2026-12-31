@@ -883,14 +883,31 @@ func ParseFeedbackReply(body any) (string, error) {
 	return o.Field("body").String("body is required", append(feedbackText("body", 5_000), check.MinLen(1).Msg("body must not be empty"))...)
 }
 
-// ParseFeedbackOpen reads the PATCH …/feedback/:id body: { open }.
-func ParseFeedbackOpen(body any) (bool, error) {
+// ParseFeedbackChange reads the PATCH …/feedback/:id body: { open: true } or { open: false, outcome?, note? }.
+func ParseFeedbackChange(body any) (feedback.Change, error) {
 	o, err := check.Root(body).Object("")
 	if err != nil {
-		return false, err
+		return feedback.Change{}, err
+	}
+	var c feedback.Change
+	if c.Open, err = o.Field("open").Bool("open must be true or false"); err != nil {
+		return c, err
+	}
+	if c.Outcome, err = o.Field("outcome").OptionalEnum("outcome must be 'resolved' or 'declined'", feedback.Outcomes...); err != nil {
+		return c, err
+	}
+	note, err := o.Field("note").NullishString("", feedbackText("note", 1_000)...)
+	if err != nil {
+		return c, err
+	}
+	if note != nil {
+		c.Note = *note
+	}
+	if c.Open && (c.Outcome != "" || c.Note != "") {
+		return c, check.Fail("", "outcome and note go with closing (open: false)")
 	}
 
-	return o.Field("open").Bool("open must be true or false")
+	return c, nil
 }
 
 // FeedbackPage is which threads a list asks for.

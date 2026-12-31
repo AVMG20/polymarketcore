@@ -12,6 +12,7 @@ declare global {
   const ApiError: typeof import('./utils/api').ApiError
   const EffectScope: typeof import('vue').EffectScope
   const FEEDBACK_KINDS: typeof import('./utils/feedback').FEEDBACK_KINDS
+  const FEEDBACK_OUTCOMES: typeof import('./utils/feedback').FEEDBACK_OUTCOMES
   const GEM_KINDS: typeof import('./utils/gem-kinds').GEM_KINDS
   const RELAUNCH_COOLDOWN_MS: typeof import('./composables/usePnxBridge').RELAUNCH_COOLDOWN_MS
   const apiErrorMessage: typeof import('./utils/api').apiErrorMessage
@@ -28,6 +29,7 @@ declare global {
   const defineComponent: typeof import('vue').defineComponent
   const effectScope: typeof import('vue').effectScope
   const feedbackKind: typeof import('./utils/feedback').feedbackKind
+  const feedbackStatus: typeof import('./utils/feedback').feedbackStatus
   const formatDay: typeof import('./utils/gem-kinds').formatDay
   const formatDuration: typeof import('./utils/format').formatDuration
   const formatMoveTime: typeof import('./utils/gem-kinds').formatMoveTime
@@ -45,6 +47,7 @@ declare global {
   const isShallow: typeof import('vue').isShallow
   const markRaw: typeof import('vue').markRaw
   const nextTick: typeof import('vue').nextTick
+  const notificationText: typeof import('./utils/feedback').notificationText
   const onActivated: typeof import('vue').onActivated
   const onBeforeMount: typeof import('vue').onBeforeMount
   const onBeforeUnmount: typeof import('vue').onBeforeUnmount
@@ -115,6 +118,7 @@ declare global {
   const useModel: typeof import('vue').useModel
   const useMyApp: typeof import('./composables/useMyApps').useMyApp
   const useMyApps: typeof import('./composables/useMyApps').useMyApps
+  const useMyFeedback: typeof import('./composables/useFeedback').useMyFeedback
   const useNewFeedback: typeof import('./composables/useFeedback').useNewFeedback
   const useNotifications: typeof import('./composables/useNotifications').useNotifications
   const usePage: typeof import('@inertiajs/vue3').usePage
@@ -175,6 +179,7 @@ declare module 'vue' {
     readonly ApiError: UnwrapRef<typeof import('./utils/api')['ApiError']>
     readonly EffectScope: UnwrapRef<typeof import('vue')['EffectScope']>
     readonly FEEDBACK_KINDS: UnwrapRef<typeof import('./utils/feedback')['FEEDBACK_KINDS']>
+    readonly FEEDBACK_OUTCOMES: UnwrapRef<typeof import('./utils/feedback')['FEEDBACK_OUTCOMES']>
     readonly GEM_KINDS: UnwrapRef<typeof import('./utils/gem-kinds')['GEM_KINDS']>
     readonly RELAUNCH_COOLDOWN_MS: UnwrapRef<typeof import('./composables/usePnxBridge')['RELAUNCH_COOLDOWN_MS']>
     readonly apiErrorMessage: UnwrapRef<typeof import('./utils/api')['apiErrorMessage']>
@@ -191,6 +196,7 @@ declare module 'vue' {
     readonly defineComponent: UnwrapRef<typeof import('vue')['defineComponent']>
     readonly effectScope: UnwrapRef<typeof import('vue')['effectScope']>
     readonly feedbackKind: UnwrapRef<typeof import('./utils/feedback')['feedbackKind']>
+    readonly feedbackStatus: UnwrapRef<typeof import('./utils/feedback')['feedbackStatus']>
     readonly formatDay: UnwrapRef<typeof import('./utils/gem-kinds')['formatDay']>
     readonly formatDuration: UnwrapRef<typeof import('./utils/format')['formatDuration']>
     readonly formatMoveTime: UnwrapRef<typeof import('./utils/gem-kinds')['formatMoveTime']>
@@ -208,6 +214,7 @@ declare module 'vue' {
     readonly isShallow: UnwrapRef<typeof import('vue')['isShallow']>
     readonly markRaw: UnwrapRef<typeof import('vue')['markRaw']>
     readonly nextTick: UnwrapRef<typeof import('vue')['nextTick']>
+    readonly notificationText: UnwrapRef<typeof import('./utils/feedback')['notificationText']>
     readonly onActivated: UnwrapRef<typeof import('vue')['onActivated']>
     readonly onBeforeMount: UnwrapRef<typeof import('vue')['onBeforeMount']>
     readonly onBeforeUnmount: UnwrapRef<typeof import('vue')['onBeforeUnmount']>
@@ -278,6 +285,7 @@ declare module 'vue' {
     readonly useModel: UnwrapRef<typeof import('vue')['useModel']>
     readonly useMyApp: UnwrapRef<typeof import('./composables/useMyApps')['useMyApp']>
     readonly useMyApps: UnwrapRef<typeof import('./composables/useMyApps')['useMyApps']>
+    readonly useMyFeedback: UnwrapRef<typeof import('./composables/useFeedback')['useMyFeedback']>
     readonly useNewFeedback: UnwrapRef<typeof import('./composables/useFeedback')['useNewFeedback']>
     readonly useNotifications: UnwrapRef<typeof import('./composables/useNotifications')['useNotifications']>
     readonly usePage: UnwrapRef<typeof import('@inertiajs/vue3')['usePage']>

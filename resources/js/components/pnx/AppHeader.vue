@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Gamepad2, Gem, LogOut, Moon, Settings, Shield, Sun, User, Users } from 'lucide-vue-next'
+import { Gamepad2, Gem, LogOut, MessageSquare, Moon, Settings, Shield, Sun, User, Users } from 'lucide-vue-next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -77,6 +77,9 @@ const active = (to: string) => path.value === to || path.value.startsWith(`${to}
                             </DropdownMenuItem>
                             <DropdownMenuItem as-child>
                                 <Link href="/gems"><Gem class="size-4" /> Gem history</Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem as-child>
+                                <Link href="/feedback"><MessageSquare class="size-4" /> My feedback</Link>
                             </DropdownMenuItem>
                             <DropdownMenuItem as-child>
                                 <Link href="/settings"><Settings class="size-4" /> Settings</Link>

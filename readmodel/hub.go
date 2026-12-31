@@ -818,11 +818,18 @@ type GameRef struct {
 // MadeBy reports whether the player owns the game's app.
 func (g GameRef) MadeBy(userID string) bool { return g.OwnerID != nil && *g.OwnerID == userID }
 
+// VisibleGameSQL is the condition of VisibleGame on games g joined to apps a.
+func VisibleGameSQL(viewer *Viewer) (string, []any) {
+	visible, args := listedTo(viewer)
+
+	return "(g.retired_at is null and a.status = 'active' and " + visible + ")", args
+}
+
 // VisibleGame is a game whose page the viewer can open, or 404 (the rules of Games).
 func VisibleGame(ctx context.Context, viewer *Viewer, slug string) (GameRef, error) {
-	visible, args := listedTo(viewer)
+	visible, args := VisibleGameSQL(viewer)
 	game, err := db.SelectOne[GameRef](ctx, `select g.slug, g.name, g.icon, g.accent, a.owner_user_id as owner_id from games g join apps a on a.id = g.app_id
-		where g.slug = ? and g.retired_at is null and a.status = 'active' and `+visible, append([]any{slug}, args...)...)
+		where g.slug = ? and `+visible, append([]any{slug}, args...)...)
 	if db.IsNotFound(err) {
 		return GameRef{}, apierr.NotFound("Game not found")
 	}

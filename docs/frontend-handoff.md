@@ -44,7 +44,7 @@ Pages are Inertia pages (`resources/js/pages/`). Each gets its first paint as th
 | `useGameSort(data)` | `/games` sorting, popular by default (the order the hub sends): `sort` (`?sort=`, remembered per browser), `options`, `games` (sorted), "My order" editing (`editing`, `toggleEditing`, `move(slug, toSlug)`, `reset()`; saves debounced to `PUT /api/me/game-order`). |
 | `useAdminApps()` | `apps` (each with its `gameList`), `create`, `setStatus(id, status)`, `verify(id, publish)`, `revealedKey`, `busy`. |
 | `useMyApps()`, `useMyApp(id)` | The player's apps with their games, or one app: `create`, `updateApp`, `rotateKey`, `updateGame`, `revealedKey`. Admins can open any app with `useMyApp`. |
-| `useFeedbackList(slug, status)`, `useNewFeedback(slug)`, `useFeedbackThread(slug, id)` | A game's open or closed feedback threads (`threads`, `hasMore`, `more()`), opening one (`send`), and one thread (`reply`, `removeReply`, `setOpen`, `remove`). |
+| `useFeedbackList(slug, status)`, `useMyFeedback()`, `useNewFeedback(slug)`, `useFeedbackThread(slug, id)` | A game's open or closed feedback threads or the player's own (`threads`, `hasMore`, `more()`), opening one (`send`), and one thread (`reply`, `removeReply`, `close({ outcome?, note? })`, `reopen()`, `setMeToo(on)`, `remove`). |
 | `useNotifications()` | The player's notifications: `unread` (live), `items`, `load()`, `more()`, `markRead({ through } \| { feedback })`, `latest` (the last one that came in while the page was open). |
 | `useGameEditor(game)` | The form behind the game editor: `form`, `icon`, `changes` (only what differs), `dirty`, `reset()`. |
 | `useAwaitingReview()` | How many apps wait for an admin (the `awaitingReview` shared prop, admins only). |
@@ -72,12 +72,14 @@ game's maker is `GameSummary.app.owner` (a full `PlayerRef`).
 | `GET /api/showcase` | public | `{ games: [{ slug, name, tagline, icon, cover, video, accent }] }` (verified public games for the signed-out landing page, no usernames or stats). |
 | `GET /api/games` | user | `{ games: GameSummary[], order: string[] \| null (the viewer's own order) }`, verified apps first, each most popular first (`readmodel/popularity.go`). `GameSummary`: `{ slug, name, tagline, description (markdown), playPath, icon (url or `lucide:name`), cover, video, accent, position, visibility, counts, offline, app: { id, name, origin, verified, repoUrl, owner: PlayerRef \| null }, stars: StarLevel[], maxStars, me: { stars, best } \| null, createdAt, players (holding a star), playSeconds and weekPlayers (last 7 days), hot, playedAt (when the viewer last played) }`. `StarLevel`: `{ key, position (level), name, description, bounty, holders (players at ≥ this level) }`. `groupGameSections` splits it into the listed games and the viewer's own unlisted ones; other makers' unlisted games (admins get them) are left to `/admin/apps`. |
 | `GET /api/games/:slug` | user | `{ game, topPlayers: [{ id, name, image, stars, best }], recent: FeedEvent[] }` |
-| `GET /api/games/:slug/feedback?status=open\|closed&before=<id>` | user | `{ game, threads: [{ id, kind: 'bug'\|'idea'\|'other', title, open, author, replies, createdAt }] (30, newest first), open, closed (counts), more }` |
+| `GET /api/games/:slug/feedback?status=open\|closed&before=<id>` | user | `{ game, threads: [{ id, kind: 'bug'\|'idea'\|'other', title, open, outcome: 'resolved'\|'declined'\|null, game, author, replies, meToos, createdAt }] (30, newest first), open, closed (counts), more }` |
+| `GET /api/me/feedback?before=<id>` | user | `{ threads, more }`: what the player sent in, on every game |
 | `POST /api/games/:slug/feedback` | user, 5 per 10 min | `{ kind, title, body? }` → the thread (201) |
-| `GET /api/games/:slug/feedback/:id` | user | `{ game, kind, title, open, canClose, post, replies }`; `post` and each reply are `{ id, body (markdown), author, maker, canDelete, createdAt }` |
-| `PATCH /api/games/:slug/feedback/:id`, `DELETE` | author, maker (PATCH only), admin | `{ open }` → the thread; `{ deleted: true }` |
+| `GET /api/games/:slug/feedback/:id` | user | `{ game, kind, title, open, closing: { outcome, note, by, at } \| null, canClose, canResolve, meToos, meToo, canMeToo, post, replies }`; `post` and each reply are `{ id, body (markdown), author, maker, canDelete, createdAt }` |
+| `PATCH /api/games/:slug/feedback/:id`, `DELETE` | author, maker (PATCH only), admin | `{ open: true }` or `{ open: false, outcome?, note? }` (outcome: maker and admins) → the thread; `{ deleted: true }` |
+| `PUT /api/games/:slug/feedback/:id/me-too`, `DELETE` | user | On an open bug of someone else → the thread |
 | `POST /api/games/:slug/feedback/:id/replies`, `DELETE …/replies/:reply` | user, 10 per minute; author, admin | `{ body }` → the thread (201); the thread |
-| `GET /api/me/notifications?before=<id>` | user | `{ notifications: [{ id, kind: 'feedback'\|'reply'\|'closed'\|'reopened', read, actor, feedbackId, title, game, createdAt }] (30, newest first), unread, more }` |
+| `GET /api/me/notifications?before=<id>` | user | `{ notifications: [{ id, kind: 'feedback'\|'reply'\|'closed'\|'resolved'\|'declined'\|'reopened'\|'broken', read, actor, feedbackId, feedbackKind, title, mine, note, game, createdAt }] (30, newest first), unread, more }` |
 | `POST /api/me/notifications/read` | user | `{ through: <id> }` (that one and older) or `{ feedback: <thread id> }` → `{ unread }` |
 | `GET /api/leaderboard?limit&offset` | user | `{ entries: [{ rank, id, name, image, stars, title, heldSince, games: { [slug]: level }, madeGames: [{ slug, name, icon, accent }] }], total, me }`. Ties go to whoever has held their total longest. |
 | `GET /api/players/:id` | user | `{ player: { id, name, image, stars, title, nextTitle, rank, joinedAt }, tracks: StarTrack[], games: GameSummary[] (games of apps the player owns), recent: FeedEvent[] }`. `StarTrack`: `{ game, name, icon, accent, counts, verified, retired, stars, best, maxStars, updatedAt, levels: [{ key, position, name, description }] }` (public games the player has a level in). |
@@ -117,7 +119,7 @@ Outside `/api`: `/connect`, `/.well-known/jwks.json`, `/healthz`, `/developers.m
 ## Pages
 
 `/login`, `/register`, `/reset-password`, `/` (claim pile and title, jump back in,
-popular games, feed; signed out: the landing page with every game), `/games/[slug]/feedback` (a game's threads) and `/games/[slug]/feedback/[id]`, `/leaderboard`, `/play/[slug]` (sandboxed iframe shell with a slim top bar, the
+popular games, feed; signed out: the landing page with every game), `/games/[slug]/feedback` (a game's threads) and `/games/[slug]/feedback/[id]`, `/feedback` (what the player sent in), `/leaderboard`, `/play/[slug]` (sandboxed iframe shell with a slim top bar, the
 bridge, relaunch and "open in new tab"), `/settings` (name and avatar), `/settings/emblem` (emblem editor and saved history), `/settings/developer` (My games:
 add one with an agent prompt or by hand, publish, tokens), `/settings/developer/apps/[id]` (steps until it is live, games,
 settings, key), `/settings/developer/apps/[id]/games/[slug]` (the game editor), `/developers` (what to know, the agent guide), `/gems` (range

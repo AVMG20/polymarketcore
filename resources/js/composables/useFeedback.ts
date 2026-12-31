@@ -1,6 +1,6 @@
 import { useDocumentVisibility } from '@vueuse/core'
 import { toast } from 'vue-sonner'
-import type { FeedbackDetailResponse, FeedbackKind, FeedbackListResponse, FeedbackStatus, FeedbackThread } from '#shared/types/api'
+import type { FeedbackDetailResponse, FeedbackKind, FeedbackListResponse, FeedbackOutcome, FeedbackStatus, FeedbackThread, MyFeedbackResponse } from '#shared/types/api'
 
 export interface NewFeedback {
     kind: FeedbackKind
@@ -13,12 +13,9 @@ const feedbackPath = (slug: string) => `/api/games/${encodeURIComponent(slug)}/f
 /** Games whose feedback changed in this tab: going back shows the page as it was, so its lists load again. */
 const changed = new Set<string>()
 
-/** A game's feedback threads with one status, newest first; `more()` loads older ones. */
-export function useFeedbackList(slug: MaybeRefOrGetter<string>, status: MaybeRefOrGetter<FeedbackStatus> = 'open') {
-    const { data, pending, error, refresh } = useResource(
-        () => `pnx-feedback-${toValue(slug)}-${toValue(status)}`,
-        () => apiFetch<FeedbackListResponse>(feedbackPath(toValue(slug)), { query: { status: toValue(status) } })
-    )
+/** Threads from an endpoint that pages with `before`, newest first; `more()` loads older ones. */
+function useThreadPages<T extends MyFeedbackResponse>(key: () => string, path: () => string, query: () => Record<string, string> = () => ({})) {
+    const { data, pending, error, refresh } = useResource(key, () => apiFetch<T>(path(), { query: query() }))
     const older = ref<FeedbackThread[]>([])
     const olderLeft = ref<boolean | null>(null)
     const loadingMore = ref(false)
@@ -36,7 +33,7 @@ export function useFeedbackList(slug: MaybeRefOrGetter<string>, status: MaybeRef
         if (!last || loadingMore.value) return
         loadingMore.value = true
         try {
-            const res = await apiFetch<FeedbackListResponse>(feedbackPath(toValue(slug)), { query: { status: toValue(status), before: last.id } })
+            const res = await apiFetch<T>(path(), { query: { ...query(), before: last.id } })
             // The other tab may have been picked meanwhile.
             if (data.value !== page) return
             older.value.push(...res.threads)
@@ -48,9 +45,27 @@ export function useFeedbackList(slug: MaybeRefOrGetter<string>, status: MaybeRef
         }
     }
 
-    onMounted(() => { if (changed.has(toValue(slug))) void refresh() })
-
     return { data, threads, pending, error, refresh, hasMore, loadingMore, more }
+}
+
+/** A game's feedback threads with one status. */
+export function useFeedbackList(slug: MaybeRefOrGetter<string>, status: MaybeRefOrGetter<FeedbackStatus> = 'open') {
+    const list = useThreadPages<FeedbackListResponse>(
+        () => `pnx-feedback-${toValue(slug)}-${toValue(status)}`,
+        () => feedbackPath(toValue(slug)),
+        () => ({ status: toValue(status) })
+    )
+    onMounted(() => { if (changed.has(toValue(slug))) void list.refresh() })
+
+    return list
+}
+
+/** The threads the player opened, on every game. */
+export function useMyFeedback() {
+    const list = useThreadPages<MyFeedbackResponse>(() => 'pnx-my-feedback', () => '/api/me/feedback')
+    onMounted(() => { if (changed.size) void list.refresh() })
+
+    return list
 }
 
 /** Opens a feedback thread; null (and a toast) on failure. */
@@ -74,7 +89,7 @@ export function useNewFeedback(slug: MaybeRefOrGetter<string>) {
     return { busy, send }
 }
 
-/** One feedback thread: reply, close or reopen it, delete it or a reply. */
+/** One feedback thread: reply, close or reopen it, say "me too", delete it or a reply. */
 export function useFeedbackThread(slug: MaybeRefOrGetter<string>, id: MaybeRefOrGetter<string>) {
     const path = () => `${feedbackPath(toValue(slug))}/${encodeURIComponent(toValue(id))}`
     const { data, pending, error, refresh } = useResource(() => `pnx-feedback-thread-${toValue(id)}`, () => apiFetch<FeedbackDetailResponse>(path()))
@@ -110,8 +125,10 @@ export function useFeedbackThread(slug: MaybeRefOrGetter<string>, id: MaybeRefOr
 
     const reply = (body: string) => change("Couldn't send your reply", `${path()}/replies`, 'POST', { body })
     const removeReply = (replyId: string) => change("Couldn't delete the reply", `${path()}/replies/${encodeURIComponent(replyId)}`, 'DELETE')
-    const setOpen = (open: boolean) => change(open ? "Couldn't reopen this" : "Couldn't close this", path(), 'PATCH', { open })
+    const close = (how: { outcome?: FeedbackOutcome, note?: string } = {}) => change("Couldn't close this", path(), 'PATCH', { open: false, ...how })
+    const reopen = () => change("Couldn't reopen this", path(), 'PATCH', { open: true })
+    const setMeToo = (meToo: boolean) => change("Couldn't save this", `${path()}/me-too`, meToo ? 'PUT' : 'DELETE')
     const remove = async () => !!(await run("Couldn't delete this", () => apiFetch<{ deleted: true }>(path(), { method: 'DELETE' })))
 
-    return { data, pending, error, refresh, busy, reply, removeReply, setOpen, remove }
+    return { data, pending, error, refresh, busy, reply, removeReply, close, reopen, setMeToo, remove }
 }

@@ -39,8 +39,12 @@ func TestPlayersOpenReplyToAndCloseFeedback(t *testing.T) {
 	as(t, client, ctx, maker).DeleteJSON(thread, nil).AssertForbidden()
 	as(t, client, ctx, player).DeleteJSON(thread+"/replies/"+replied.Replies[0].ID, nil).AssertForbidden()
 
-	closed := as(t, client, ctx, maker).PatchJSON(thread, map[string]any{"open": false}).AssertOK().JSON[feedback.Detail]()
+	as(t, client, ctx, player).PatchJSON(thread, map[string]any{"open": false, "outcome": "resolved"}).AssertForbidden()
+	as(t, client, ctx, maker).PatchJSON(thread, map[string]any{"open": false, "outcome": "fixed"}).AssertBadRequest()
+	closed := as(t, client, ctx, maker).PatchJSON(thread, map[string]any{"open": false, "outcome": "resolved", "note": " In today's update "}).
+		AssertOK().JSON[feedback.Detail]()
 	tests.Equal(t, closed.Open, false)
+	tests.Equal(t, *closed.Closing.Outcome+" "+closed.Closing.Note+" "+closed.Closing.By.ID, "resolved In today's update "+maker)
 	list := as(t, client, ctx, other).GetJSON(path).AssertOK().JSON[feedback.List]()
 	tests.Equal(t, fmt.Sprint(len(list.Threads), list.Open, list.Closed), "0 0 1", "open list")
 	list = as(t, client, ctx, other).GetJSON(path + "?status=closed").AssertOK().JSON[feedback.List]()
@@ -108,4 +112,53 @@ func TestFeedbackPagesHoldEveryThreadOnce(t *testing.T) {
 		seen[thread.ID] = true
 	}
 	tests.Equal(t, len(seen), feedback.PageSize+3)
+}
+
+func TestMeTooIsForOpenBugsOfOthersAndCountsOnce(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	author, other := tests.CreatePlayer(t, ctx, 0), tests.CreatePlayer(t, ctx, 0)
+	app := tests.CreateAppWithGame(t, ctx, 1)
+	path := func(kind string) string {
+		id, err := feedback.Open(ctx, author, app.Game, feedback.NewThread{Kind: kind, Title: "x"})
+		tests.NoErr(t, err)
+
+		return "/api/games/" + app.Game + "/feedback/" + id
+	}
+	bug := path("bug")
+	burst := tests.Burst(5, func(int) (bool, error) {
+		as(t, client, ctx, other).PutJSON(bug+"/me-too", nil).AssertOK()
+
+		return true, nil
+	})
+	tests.Equal(t, len(burst.Failed), 0, "failed")
+	seen := as(t, client, ctx, other).GetJSON(bug).AssertOK().JSON[feedback.Detail]()
+	tests.Equal(t, fmt.Sprint(seen.MeToos, seen.MeToo), "1 true")
+	as(t, client, ctx, author).PutJSON(bug+"/me-too", nil).AssertBadRequest()
+	as(t, client, ctx, other).PutJSON(path("idea")+"/me-too", nil).AssertBadRequest()
+	seen = as(t, client, ctx, other).DeleteJSON(bug+"/me-too", nil).AssertOK().JSON[feedback.Detail]()
+	tests.Equal(t, seen.MeToos, 0, "taken back")
+}
+
+func TestMyFeedbackIsWhatThePlayerOpenedOnEveryGame(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	player, other := tests.CreatePlayer(t, ctx, 0), tests.CreatePlayer(t, ctx, 0)
+	first, second := tests.CreateAppWithGame(t, ctx, 1), tests.CreateAppWithGame(t, ctx, 1)
+	open := func(author, game, title string) string {
+		id, err := feedback.Open(ctx, author, game, feedback.NewThread{Kind: "bug", Title: title})
+		tests.NoErr(t, err)
+
+		return id
+	}
+	done := open(player, first.Game, "one")
+	open(player, second.Game, "two")
+	open(other, first.Game, "not mine")
+	tests.NoErr(t, feedback.Close(ctx, other, done, "declined", ""))
+
+	page := as(t, client, ctx, player).GetJSON("/api/me/feedback").AssertOK().JSON[feedback.Page]()
+	tests.Equal(t, len(page.Threads), 2)
+	tests.Equal(t, page.Threads[0].Title+" "+page.Threads[0].Game.Slug, "two "+second.Game)
+	tests.Equal(t, page.Threads[1].Title+" "+*page.Threads[1].Outcome, "one declined")
+	client.GetJSON("/api/me/feedback").AssertUnauthorized()
 }

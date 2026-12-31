@@ -46,7 +46,7 @@ const giving = ref(false)
             </PnxStateBlock>
             <PnxStateBlock v-else-if="!threads.length" :title="status === 'open' ? 'No open feedback' : 'Nothing closed yet'" :text="status === 'open' ? 'Found a bug or have an idea? Tell the maker.' : undefined" />
             <template v-else>
-                <PnxFeedbackList :slug="slug" :threads="threads" />
+                <PnxFeedbackList :threads="threads" />
                 <Button v-if="hasMore" variant="outline" class="w-full" :disabled="loadingMore" @click="more()">Show more</Button>
             </template>
 

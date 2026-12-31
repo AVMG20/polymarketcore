@@ -9,6 +9,7 @@ import (
 
 	"app/access"
 	"app/handlers/admin"
+	"app/handlers/feedbackmetoos"
 	"app/handlers/feedbackreplies"
 	"app/handlers/gamefeedback"
 	"app/handlers/hub"
@@ -38,6 +39,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/players/{id}", pages.Player)
 		route.Get("/leaderboard", pages.Leaderboard)
 		route.Get("/feed", pages.Feed)
+		route.Get("/feedback", pages.MyFeedback)
 		route.Get("/gems", pages.Gems)
 		route.Get("/settings", pages.Settings)
 		route.Get("/settings/emblem", pages.Emblem)
@@ -76,6 +78,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	api.Put("/me/emblem", me.SaveEmblem)
 	api.Get("/me/emblem/history", me.EmblemHistory)
 	api.Put("/me/game-order", me.SaveGameOrder)
+	api.Get("/me/feedback", me.Feedback)
 	api.Get("/me/notifications", me.Notifications)
 	api.Post("/me/notifications/read", me.ReadNotifications)
 	api.Post("/gems/claim", me.Claim)
@@ -88,6 +91,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 	api.Get("/games/{slug}/feedback/{id}", gamefeedback.Show)
 	api.Patch("/games/{slug}/feedback/{id}", gamefeedback.Update)
 	api.Delete("/games/{slug}/feedback/{id}", gamefeedback.Destroy)
+	api.Put("/games/{slug}/feedback/{id}/me-too", feedbackmetoos.Update)
+	api.Delete("/games/{slug}/feedback/{id}/me-too", feedbackmetoos.Destroy)
 	api.Post("/games/{slug}/feedback/{id}/replies", feedbackreplies.Store)
 	api.Delete("/games/{slug}/feedback/{id}/replies/{reply}", feedbackreplies.Destroy)
 	api.Get("/leaderboard", hub.Leaderboard)

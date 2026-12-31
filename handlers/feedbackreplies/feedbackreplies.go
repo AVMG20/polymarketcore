@@ -11,33 +11,24 @@ import (
 	"app/access"
 	"app/feedback"
 	"app/requests"
-	"app/services"
 	"app/support/apierr"
-	"app/support/ratelimit"
 )
 
 // Store adds a reply.
 func Store(r *web.Request) *web.Response {
-	u, err := access.User(r)
-	if err != nil {
+	if _, err := access.User(r); err != nil {
 		return web.Fail(err)
 	}
-	slug, id := r.PathValue("slug"), r.PathValue("id")
 	body, err := requests.ParseFeedbackReply(access.Body(r))
 	if err != nil {
 		return web.Fail(err)
 	}
-	if _, err := feedback.Find(r, access.Viewer(r), slug, id); err != nil {
-		return web.Fail(err)
-	}
-	if err := services.From(r).Limiter.Enforce("feedback-reply:"+u.ID, ratelimit.FeedbackReply); err != nil {
-		return web.Fail(err)
-	}
-	if err := feedback.Reply(r, u.ID, id, body); err != nil {
+	detail, err := feedback.Answer(r, access.Viewer(r), r.PathValue("slug"), r.PathValue("id"), body)
+	if err != nil {
 		return web.Fail(err)
 	}
 
-	return thread(r, slug, id, http.StatusCreated)
+	return web.JSON(detail).WithStatus(http.StatusCreated)
 }
 
 // Destroy deletes a reply.
@@ -61,14 +52,10 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return thread(r, slug, id, http.StatusOK)
-}
-
-func thread(r *web.Request, slug, id string, status int) *web.Response {
-	detail, err := feedback.Find(r, access.Viewer(r), slug, id)
+	detail, err = feedback.Find(r, access.Viewer(r), slug, id)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	return web.JSON(detail).WithStatus(status)
+	return web.JSON(detail)
 }

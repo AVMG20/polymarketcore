@@ -126,12 +126,12 @@ func TestOnlyTheLastCloseOrReopenIsKept(t *testing.T) {
 	app := tests.CreateAppWithGame(t, ctx, 1, tests.AppOptions{OwnerUserID: maker})
 	id, err := feedback.Open(ctx, author, app.Game, feedback.NewThread{Kind: "idea", Title: "x"})
 	tests.NoErr(t, err)
-	burst := tests.Burst(5, func(int) (bool, error) { return true, feedback.SetOpen(ctx, maker, id, false) })
+	burst := tests.Burst(5, func(int) (bool, error) { return true, feedback.Close(ctx, maker, id, "resolved", "") })
 	tests.Equal(t, len(burst.Failed), 0, "failed")
-	tests.Equal(t, kinds(inbox(t, client, ctx, author)), "closed")
-	tests.NoErr(t, feedback.SetOpen(ctx, maker, id, true))
+	tests.Equal(t, kinds(inbox(t, client, ctx, author)), "resolved")
+	tests.NoErr(t, feedback.Reopen(ctx, maker, id))
 	tests.Equal(t, kinds(inbox(t, client, ctx, author)), "reopened")
-	tests.NoErr(t, feedback.SetOpen(ctx, author, id, false))
+	tests.NoErr(t, feedback.Close(ctx, author, id, "", ""))
 	tests.Equal(t, kinds(inbox(t, client, ctx, author)), "", "their own close")
 }
 
@@ -168,4 +168,30 @@ func TestNotificationsArePrivateAndChecked(t *testing.T) {
 	tests.Equal(t, inbox(t, client, ctx, maker).Unread, 1, "another player marked it read")
 	as(t, client, ctx, maker).PostJSON("/api/me/notifications/read", map[string]any{}).AssertBadRequest()
 	client.GetJSON("/api/me/notifications").AssertUnauthorized()
+}
+
+func TestPlayersHearHowTheirBugEndedAndTheMakerWhenItIsStillBroken(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	maker, author, same := tests.CreatePlayer(t, ctx, 0), tests.CreatePlayer(t, ctx, 0), tests.CreatePlayer(t, ctx, 0)
+	app := tests.CreateAppWithGame(t, ctx, 1, tests.AppOptions{OwnerUserID: maker})
+	id, err := feedback.Open(ctx, author, app.Game, feedback.NewThread{Kind: "bug", Title: "x"})
+	tests.NoErr(t, err)
+	tests.NoErr(t, feedback.SetMeToo(ctx, same, id, true))
+	screen := openPage(ctx, author)
+
+	tests.NoErr(t, feedback.Close(ctx, maker, id, "resolved", "Update 2"))
+	_, n := screen.last(t)
+	tests.Equal(t, n.Kind+" "+n.FeedbackKind+" "+n.Note, "resolved bug Update 2")
+	tests.Equal(t, n.Mine, true, "the author's own")
+	tests.Equal(t, inbox(t, client, ctx, same).Notifications[0].Mine, false, "me too")
+
+	burst := tests.Burst(5, func(int) (bool, error) { return true, feedback.Reopen(ctx, author, id) })
+	tests.Equal(t, len(burst.Failed), 0, "failed")
+	tests.Equal(t, kinds(inbox(t, client, ctx, maker)), "broken feedback", "maker")
+	tests.Equal(t, kinds(inbox(t, client, ctx, same)), "broken", "me too")
+
+	tests.NoErr(t, feedback.Close(ctx, maker, id, "declined", ""))
+	tests.NoErr(t, feedback.Reopen(ctx, author, id))
+	tests.Equal(t, kinds(inbox(t, client, ctx, maker)), "reopened feedback", "after a decline")
 }

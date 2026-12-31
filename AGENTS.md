@@ -65,8 +65,7 @@ really improves things, and then in every repo's copy at once. Keep `resources/a
 - `handlers/appapi` (app key, contract §2) and `handlers/devapi` (developer token, §2a) serve `/api/v1`;
   `handlers/public` the JWKS, `/healthz`, `/developers.md`, `/llms.txt`, the hello-game files, emblem SVGs and
   the OpenAPI document; `handlers/hub` the session API's read side and `/connect` (flow B);
-  `handlers/sessions` everything under `/api/auth` (where better-auth answered before); `handlers/live` the
-  presence WebSocket at `/api/presence`; `handlers/pages` the Inertia pages.
+  `handlers/sessions` everything under `/api/auth` (where better-auth answered before); `handlers/live` the presence WebSocket at `/api/presence`; `handlers/pages` the Inertia pages.
 - Domain packages hold the logic; handlers stay thin: `ledger` (the only writer of `user.gems`, the daily
   claim, the welcome grant), `spends` (idempotency, the unverified cap), `stars` (levels, bounties,
   verification), `registry` (apps, manifests, developer tokens, `BOOTSTRAP_APPS`), `launch` (ES256 keys,
@@ -137,10 +136,14 @@ really improves things, and then in every repo's copy at once. Keep `resources/a
 - Players open threads (bug, idea or other) on a game and reply to them (`feedback`, `handlers/gamefeedback`,
   `handlers/feedbackreplies`). Whoever can open the game's page can read and write its feedback
   (`readmodel.VisibleGame`).
-- The author, the game's maker and admins close and reopen a thread. Only the author and admins delete: a maker can't
-  remove criticism. My games shows how many threads are open.
-- `notifications` tells the maker about new threads, everyone in a thread about replies, and its author when someone
-  else closes or reopens it. Admins stand in for the maker of apps without an owner. Rows are written in the
+- The author, the game's maker and admins close and reopen a thread. Only the maker and admins give it an outcome
+  (`resolved` or `declined`); an author just closes their own. Only the author and admins delete: a maker can't
+  remove criticism. My games shows how many threads are open, `/feedback` what the player sent in.
+- "Me too" is for open bugs of someone else: a count for the maker, and those players hear how the bug ends.
+- `feedback/feedback.go` reads and writes, `feedback/player.go` holds what a player may do. The session API
+  goes through the latter.
+- `notifications` tells the maker about new threads, everyone in a thread about replies, and its author and the me-toos
+  when someone else closes or reopens it (the maker too for a reopen; `broken` is the author reopening a fixed bug). Admins stand in for the maker of apps without an owner. Rows are written in the
   feedback's transaction and pushed after the commit over the presence socket (`Hub.SendTo`).
 
 ### Concurrency: never read-then-write value

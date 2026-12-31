@@ -149,6 +149,16 @@ func FeedbackThread(r *web.Request) *web.Response {
 	return render(r, "Games/Feedback/Show", thread.Title+" · Polynux", preload{"pnx-feedback-thread-" + id: thread}, "slug", slug, "id", id)
 }
 
+// MyFeedback is every thread the player opened, with how it ended.
+func MyFeedback(r *web.Request) *web.Response {
+	page, err := feedback.Search(r, access.Viewer(r), feedback.Filter{Author: models.CurrentUser(r).ID})
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return render(r, "Feedback", "My feedback · Polynux", preload{"pnx-my-feedback": page})
+}
+
 // Play is the full-screen game page (the launch token is fetched by the page, never cached).
 func Play(r *web.Request) *web.Response {
 	games, err := hub.LoadGames(r)

@@ -21,7 +21,7 @@ const giving = ref(false)
             <Button variant="outline" @click="refresh()">Try again</Button>
         </PnxStateBlock>
         <template v-else-if="data">
-            <PnxFeedbackList v-if="threads.length" :slug="slug" :threads="threads.slice(0, SHOWN)" />
+            <PnxFeedbackList v-if="threads.length" :threads="threads.slice(0, SHOWN)" />
             <PnxStateBlock v-else title="No open feedback" text="Found a bug or have an idea? Tell the maker." />
             <Link v-if="total > Math.min(threads.length, SHOWN)" :href="`/games/${slug}/feedback`" class="inline-block text-sm font-medium text-primary hover:underline">All feedback ({{ total }})</Link>
             <PnxFeedbackDialog v-model:open="giving" :slug="slug" :game-name="data.game.name" @sent="router.visit(`/games/${slug}/feedback/${$event.post.id}`)" />

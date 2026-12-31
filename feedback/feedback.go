@@ -1,10 +1,13 @@
 // Package feedback holds the threads players open on a game: bugs, ideas and
 // other remarks, with replies. Whoever sees a game reads and writes its
 // feedback; the author, the game's maker and admins close and reopen a
-// thread, and only the author and admins delete one.
+// thread, only the maker and admins say how it ended, and only the author and
+// admins delete one. feedback.go reads and writes, player.go checks what a
+// player may do.
 package feedback
 
 import (
+	"cmp"
 	"context"
 	"time"
 
@@ -20,6 +23,10 @@ import (
 // Kinds are what a thread can be about.
 var Kinds = []string{"bug", "idea", "other"}
 
+// Outcomes are how the maker can say a thread ended. A thread closed without
+// one was withdrawn by its author, or closed before outcomes existed.
+var Outcomes = []string{"resolved", "declined"}
+
 // PageSize is how many threads a list holds before "show more".
 const PageSize = 30
 
@@ -29,18 +36,28 @@ type Thread struct {
 	Kind      string              `json:"kind"`
 	Title     string              `json:"title"`
 	Open      bool                `json:"open"`
+	Outcome   *string             `json:"outcome"`
+	Game      readmodel.GameRef   `json:"game"`
 	Author    readmodel.PlayerRef `json:"author"`
 	Replies   int                 `json:"replies"`
+	MeToos    int                 `json:"meToos"`
 	CreatedAt jsjson.Time         `json:"createdAt"`
+	// Excerpt is the start of the text, for agents; the site's lists don't show it.
+	Excerpt string `json:"-"`
 }
 
-// List is a page of a game's threads, newest first, and how many there are.
+// Page is a page of threads, newest first.
+type Page struct {
+	Threads []Thread `json:"threads"`
+	More    bool     `json:"more"`
+}
+
+// List is a page of a game's threads, and how many there are.
 type List struct {
-	Game    readmodel.GameRef `json:"game"`
-	Threads []Thread          `json:"threads"`
-	Open    int               `json:"open"`
-	Closed  int               `json:"closed"`
-	More    bool              `json:"more"`
+	Page
+	Game   readmodel.GameRef `json:"game"`
+	Open   int               `json:"open"`
+	Closed int               `json:"closed"`
 }
 
 // Post is the opening text of a thread or a reply to it.
@@ -60,9 +77,26 @@ type Detail struct {
 	Kind     string            `json:"kind"`
 	Title    string            `json:"title"`
 	Open     bool              `json:"open"`
+	Closing  *Closing          `json:"closing"`
 	CanClose bool              `json:"canClose"`
-	Post     Post              `json:"post"`
-	Replies  []Post            `json:"replies"`
+	// CanResolve is whether the viewer closes it with an outcome.
+	CanResolve bool `json:"canResolve"`
+	// MeToos counts the other players with the same bug, MeToo is whether the
+	// viewer is one and CanMeToo whether they can say so.
+	MeToos   int    `json:"meToos"`
+	MeToo    bool   `json:"meToo"`
+	CanMeToo bool   `json:"canMeToo"`
+	Post     Post   `json:"post"`
+	Replies  []Post `json:"replies"`
+}
+
+// Closing is how a thread ended.
+type Closing struct {
+	Outcome *string `json:"outcome"`
+	Note    string  `json:"note"`
+	// By is nil for threads closed before the hub kept it.
+	By *readmodel.PlayerRef `json:"by"`
+	At jsjson.Time          `json:"at"`
 }
 
 // The post's own id is aliased: the author's columns bring an id too.
@@ -86,7 +120,7 @@ func Threads(ctx context.Context, viewer *readmodel.Viewer, slug string, open bo
 	if err != nil {
 		return List{}, err
 	}
-	list := List{Game: game, Threads: []Thread{}}
+	list := List{Game: game}
 	type countRow struct {
 		Open   int
 		Closed int
@@ -97,37 +131,85 @@ func Threads(ctx context.Context, viewer *readmodel.Viewer, slug string, open bo
 		return List{}, err
 	}
 	list.Open, list.Closed = counts.Open, counts.Closed
+	list.Page, err = Search(ctx, viewer, Filter{Game: slug, Status: map[bool]string{true: "open", false: "closed"}[open], Before: before})
 
-	query, args := ``, []any{slug, open}
-	if before != "" {
-		query, args = ` and (f.created_at, f.id) < (select b.created_at, b.id from game_feedback b where b.id = ?)`, append(args, before)
+	return list, err
+}
+
+// Filter picks threads; empty fields don't narrow it.
+type Filter struct {
+	Game string
+	// Author is a player's id.
+	Author string
+	// OnOwnGames keeps the games the viewer made, and for admins those of apps without an owner.
+	OnOwnGames bool
+	// Status is open or closed.
+	Status string
+	Kind   string
+	// Before is the id of the last thread already shown.
+	Before string
+}
+
+// Search lists threads on games the viewer sees.
+func Search(ctx context.Context, viewer *readmodel.Viewer, filter Filter) (Page, error) {
+	where, args := readmodel.VisibleGameSQL(viewer)
+	narrow := func(condition string, values ...any) {
+		where, args = where+` and `+condition, append(args, values...)
+	}
+	if filter.Game != "" {
+		narrow(`f.game = ?`, filter.Game)
+	}
+	if filter.Author != "" {
+		narrow(`f.user_id = ?`, filter.Author)
+	}
+	if filter.OnOwnGames {
+		narrow(`(a.owner_user_id = ? or (a.owner_user_id is null and ?))`, viewer.ID, viewer.Admin)
+	}
+	if filter.Status != "" {
+		narrow(`(f.closed_at is null) = ?`, filter.Status == "open")
+	}
+	if filter.Kind != "" {
+		narrow(`f.kind = ?`, filter.Kind)
+	}
+	if filter.Before != "" {
+		narrow(`(f.created_at, f.id) < (select b.created_at, b.id from game_feedback b where b.id = ?)`, filter.Before)
 	}
 	type threadRow struct {
-		ThreadID  string
-		Kind      string
-		Title     string
-		Open      bool
-		Replies   int
-		CreatedAt time.Time
+		ThreadID   string
+		Kind       string
+		Title      string
+		Excerpt    string
+		Open       bool
+		Outcome    *string
+		Replies    int
+		MeToos     int
+		GameSlug   string
+		GameName   string
+		GameIcon   *string
+		GameAccent *string
+		CreatedAt  time.Time
 		readmodel.PlayerRef
 	}
-	rows, err := db.Select[threadRow](ctx, `select f.id as thread_id, f.kind, f.title, f.closed_at is null as open, f.created_at,
-			(select count(*)::int from game_feedback_replies r where r.feedback_id = f.id) as replies, `+authorColumns+`
-		from game_feedback f join "user" u on u.id = f.user_id
-		where f.game = ? and (f.closed_at is null) = ?`+query+`
-		order by f.created_at desc, f.id desc limit ?`, append(args, PageSize+1)...)
+	rows, err := db.Select[threadRow](ctx, `select f.id as thread_id, f.kind, f.title, case when length(f.body) > 600 then left(f.body, 600) || '…' else f.body end as excerpt, f.closed_at is null as open, f.outcome, f.created_at,
+			(select count(*)::int from game_feedback_replies r where r.feedback_id = f.id) as replies,
+			(select count(*)::int from game_feedback_me_toos m where m.feedback_id = f.id) as me_toos,
+			g.slug as game_slug, g.name as game_name, g.icon as game_icon, g.accent as game_accent, `+authorColumns+`
+		from game_feedback f join "user" u on u.id = f.user_id join games g on g.slug = f.game join apps a on a.id = g.app_id
+		where `+where+` order by f.created_at desc, f.id desc limit ?`, append(args, PageSize+1)...)
 	if err != nil {
-		return List{}, err
+		return Page{}, err
 	}
+	page := Page{Threads: make([]Thread, 0, len(rows))}
 	if len(rows) > PageSize {
-		rows, list.More = rows[:PageSize], true
+		rows, page.More = rows[:PageSize], true
 	}
 	for _, r := range rows {
-		list.Threads = append(list.Threads, Thread{ID: r.ThreadID, Kind: r.Kind, Title: r.Title, Open: r.Open, Author: r.PlayerRef, Replies: r.Replies,
-			CreatedAt: jsjson.Time{Time: r.CreatedAt}})
+		page.Threads = append(page.Threads, Thread{ID: r.ThreadID, Kind: r.Kind, Title: r.Title, Open: r.Open, Outcome: r.Outcome,
+			Game:   readmodel.GameRef{Slug: r.GameSlug, Name: r.GameName, Icon: r.GameIcon, Accent: r.GameAccent},
+			Author: r.PlayerRef, Replies: r.Replies, MeToos: r.MeToos, CreatedAt: jsjson.Time{Time: r.CreatedAt}, Excerpt: r.Excerpt})
 	}
 
-	return list, nil
+	return page, nil
 }
 
 // Find is one thread of a game with its replies, or 404.
@@ -137,13 +219,21 @@ func Find(ctx context.Context, viewer *readmodel.Viewer, slug, id string) (Detai
 		return Detail{}, err
 	}
 	type threadRow struct {
-		Kind  string
-		Title string
-		Open  bool
+		Kind      string
+		Title     string
+		ClosedAt  *time.Time
+		ClosedBy  *string
+		Outcome   *string
+		CloseNote string
+		MeToos    int
+		MeToo     bool
 		postRow
 	}
-	thread, err := db.SelectOne[threadRow](ctx, `select f.kind, f.title, f.closed_at is null as open, f.id as post_id, f.body, f.created_at, `+authorColumns+`
-		from game_feedback f join "user" u on u.id = f.user_id where f.id = ? and f.game = ?`, id, slug)
+	thread, err := db.SelectOne[threadRow](ctx, `select f.kind, f.title, f.closed_at, f.closed_by, f.outcome, f.close_note,
+			(select count(*)::int from game_feedback_me_toos m where m.feedback_id = f.id) as me_toos,
+			exists(select 1 from game_feedback_me_toos m where m.feedback_id = f.id and m.user_id = ?) as me_too,
+			f.id as post_id, f.body, f.created_at, `+authorColumns+`
+		from game_feedback f join "user" u on u.id = f.user_id where f.id = ? and f.game = ?`, viewer.ID, id, slug)
 	if db.IsNotFound(err) {
 		return Detail{}, errNotFound
 	}
@@ -155,10 +245,23 @@ func Find(ctx context.Context, viewer *readmodel.Viewer, slug, id string) (Detai
 	if err != nil {
 		return Detail{}, err
 	}
-	detail := Detail{Game: game, Kind: thread.Kind, Title: thread.Title, Open: thread.Open, Post: thread.post(game, viewer), Replies: make([]Post, len(replies))}
-	detail.CanClose = detail.Post.CanDelete || game.MadeBy(viewer.ID)
+	detail := Detail{Game: game, Kind: thread.Kind, Title: thread.Title, Open: thread.ClosedAt == nil, MeToos: thread.MeToos, MeToo: thread.MeToo,
+		Post: thread.post(game, viewer), Replies: make([]Post, len(replies))}
+	detail.CanResolve = viewer.Admin || game.MadeBy(viewer.ID)
+	detail.CanClose = detail.CanResolve || viewer.ID == thread.ID
+	detail.CanMeToo = detail.Open && thread.Kind == "bug" && viewer.ID != thread.ID
 	for i, r := range replies {
 		detail.Replies[i] = r.post(game, viewer)
+	}
+	if thread.ClosedAt != nil {
+		detail.Closing = &Closing{Outcome: thread.Outcome, Note: thread.CloseNote, At: jsjson.Time{Time: *thread.ClosedAt}}
+	}
+	if thread.ClosedAt != nil && thread.ClosedBy != nil {
+		by, err := db.SelectOne[readmodel.PlayerRef](ctx, `select `+authorColumns+` from "user" u where u.id = ?`, *thread.ClosedBy)
+		if err != nil {
+			return Detail{}, err
+		}
+		detail.Closing.By = &by
 	}
 
 	return detail, nil
@@ -200,10 +303,11 @@ func Reply(ctx context.Context, userID, id, body string) error {
 	})
 }
 
-// SetOpen closes or reopens a thread; one that already is as asked stays as it was.
-func SetOpen(ctx context.Context, userID, id string, open bool) error {
+// Close closes a thread, with how it ended ("" for no outcome) and a note; a closed one stays as it was.
+func Close(ctx context.Context, userID, id, outcome, note string) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		res, err := db.Exec(ctx, `update game_feedback set closed_at = case when ? then null else now() end where id = ? and (closed_at is null) <> ?`, open, id, open)
+		res, err := db.Exec(ctx, `update game_feedback set closed_at = now(), closed_by = ?, outcome = nullif(?, ''), close_note = ? where id = ? and closed_at is null`,
+			userID, outcome, note, id)
 		if err != nil {
 			return err
 		}
@@ -211,8 +315,42 @@ func SetOpen(ctx context.Context, userID, id string, open bool) error {
 			return nil
 		}
 
-		return notifications.Closed(ctx, userID, id, open)
+		return notifications.Changed(ctx, userID, id, cmp.Or(outcome, "closed"))
 	})
+}
+
+// Reopen opens a closed thread again. Its author reopening a fixed bug means the fix didn't work.
+func Reopen(ctx context.Context, userID, id string) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		broken, err := db.SelectOne[bool](ctx, `select coalesce(kind = 'bug' and outcome = 'resolved' and user_id = ?, false) from game_feedback
+			where id = ? and closed_at is not null for update`, userID, id)
+		if db.IsNotFound(err) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if _, err := db.Exec(ctx, `update game_feedback set closed_at = null, closed_by = null, outcome = null, close_note = '' where id = ?`, id); err != nil {
+			return err
+		}
+		kind := "reopened"
+		if broken {
+			kind = "broken"
+		}
+
+		return notifications.Changed(ctx, userID, id, kind)
+	})
+}
+
+// SetMeToo adds or removes a player from those who have the same bug.
+func SetMeToo(ctx context.Context, userID, id string, meToo bool) error {
+	query := `delete from game_feedback_me_toos where feedback_id = ? and user_id = ?`
+	if meToo {
+		query = `insert into game_feedback_me_toos (feedback_id, user_id) values (?, ?) on conflict do nothing`
+	}
+	_, err := db.Exec(ctx, query, id, userID)
+
+	return err
 }
 
 // Delete removes a thread and its replies.

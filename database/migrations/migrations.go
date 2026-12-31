@@ -8,4 +8,5 @@ var All = []db.Migration{
 	{Name: "2026_12_26_140000_add_manifest_to_games", Run: addManifestToGames},
 	{Name: "2026_12_31_120000_create_game_feedback_tables", Run: createGameFeedbackTables},
 	{Name: "2026_12_31_150000_create_notifications_table", Run: createNotificationsTable},
+	{Name: "2026_12_31_180000_add_outcomes_to_feedback", Run: addOutcomesToFeedback},
 }

@@ -4,7 +4,6 @@ import { Bell, TriangleAlert } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { AppNotification } from '#shared/types/api'
 
 /**
  * The bell in the header: how many are unread, live, and a sheet with the list.
@@ -25,13 +24,6 @@ watch(open, async (isOpen) => {
     await readShown()
 })
 watch(latest, (n) => { if (n && open.value) void readShown() })
-
-const TEXT: Record<AppNotification['kind'], string> = {
-    feedback: 'gave feedback',
-    reply: 'replied',
-    closed: 'closed your feedback',
-    reopened: 'reopened your feedback'
-}
 </script>
 
 <template>
@@ -50,7 +42,7 @@ const TEXT: Record<AppNotification['kind'], string> = {
         <SheetContent class="w-full gap-0 sm:max-w-sm">
             <SheetHeader class="border-b">
                 <SheetTitle class="font-display text-xl">Notifications</SheetTitle>
-                <SheetDescription class="sr-only">Feedback on your games and replies to you</SheetDescription>
+                <SheetDescription class="sr-only">Feedback on your games, and what happened to yours</SheetDescription>
             </SheetHeader>
             <div class="min-h-0 flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
                 <div v-if="pending && !loaded" class="space-y-3 p-4" aria-hidden="true">
@@ -62,7 +54,7 @@ const TEXT: Record<AppNotification['kind'], string> = {
                     </PnxStateBlock>
                 </div>
                 <div v-else-if="!items.length" class="p-4">
-                    <PnxStateBlock :icon="Bell" title="Nothing yet" text="Feedback on your games and replies to you show up here." />
+                    <PnxStateBlock :icon="Bell" title="Nothing yet" text="You hear it here when your feedback gets a reply or a fix, and when your own games get feedback." />
                 </div>
                 <template v-else>
                     <ul class="divide-y">
@@ -77,8 +69,9 @@ const TEXT: Record<AppNotification['kind'], string> = {
                             >
                                 <PnxPlayerAvatar :name="n.actor.name" :image="n.actor.image" :emblem="n.actor.emblem" :prestige="n.actor.prestige" class="mt-0.5 size-9" />
                                 <span class="min-w-0 flex-1 text-sm leading-snug">
-                                    <span class="block text-muted-foreground"><span class="font-semibold text-foreground">{{ n.actor.name }}</span> {{ TEXT[n.kind] }}</span>
+                                    <span class="block text-muted-foreground"><span class="font-semibold text-foreground">{{ n.actor.name }}</span> {{ notificationText(n) }}</span>
                                     <span class="line-clamp-2 font-medium wrap-anywhere">{{ n.title }}</span>
+                                    <span v-if="n.note" class="mt-1 line-clamp-3 border-l-2 pl-2 text-muted-foreground wrap-anywhere">{{ n.note }}</span>
                                     <span class="mt-0.5 block truncate text-xs text-muted-foreground">{{ n.game.name }}, {{ timeAgo(n.createdAt) }}</span>
                                 </span>
                                 <span v-if="!n.read" class="mt-1.5 size-2 shrink-0 rounded-full bg-primary"><span class="sr-only">New</span></span>

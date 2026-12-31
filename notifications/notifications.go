@@ -1,6 +1,6 @@
 // Package notifications tells players what happened to feedback they care
-// about: new threads on their games, replies, and their own threads being
-// closed or reopened. Each is a row, pushed to the player's open pages over
+// about: new threads on their games, replies, and how threads they opened or
+// said "me too" on end. Each is a row, pushed to the player's open pages over
 // the presence socket once its transaction commits.
 package notifications
 
@@ -24,14 +24,19 @@ const PageSize = 30
 // Notification is one notification as its player sees it.
 type Notification struct {
 	ID string `json:"id"`
-	// Kind is feedback (a new thread), reply, closed or reopened.
-	Kind       string              `json:"kind"`
-	Read       bool                `json:"read"`
-	Actor      readmodel.PlayerRef `json:"actor"`
-	FeedbackID string              `json:"feedbackId"`
-	Title      string              `json:"title"`
-	Game       readmodel.GameRef   `json:"game"`
-	CreatedAt  jsjson.Time         `json:"createdAt"`
+	// Kind is feedback (a new thread), reply, or a change (see Changed).
+	Kind         string              `json:"kind"`
+	Read         bool                `json:"read"`
+	Actor        readmodel.PlayerRef `json:"actor"`
+	FeedbackID   string              `json:"feedbackId"`
+	FeedbackKind string              `json:"feedbackKind"`
+	Title        string              `json:"title"`
+	// Mine marks the player's own thread.
+	Mine bool `json:"mine"`
+	// Note is what the closer wrote, on closed, resolved and declined.
+	Note      string            `json:"note"`
+	Game      readmodel.GameRef `json:"game"`
+	CreatedAt jsjson.Time       `json:"createdAt"`
 }
 
 // List is a page of a player's notifications, newest first.
@@ -80,7 +85,10 @@ type row struct {
 	Kind           string
 	Read           bool
 	FeedbackID     string
+	FeedbackKind   string
 	Title          string
+	Mine           bool
+	Note           string
 	GameSlug       string
 	GameName       string
 	GameIcon       *string
@@ -90,12 +98,14 @@ type row struct {
 }
 
 func (r row) notification() Notification {
-	return Notification{ID: r.NotificationID, Kind: r.Kind, Read: r.Read, Actor: r.PlayerRef, FeedbackID: r.FeedbackID, Title: r.Title,
+	return Notification{ID: r.NotificationID, Kind: r.Kind, Read: r.Read, Actor: r.PlayerRef, FeedbackID: r.FeedbackID, FeedbackKind: r.FeedbackKind,
+		Title: r.Title, Mine: r.Mine, Note: r.Note,
 		Game: readmodel.GameRef{Slug: r.GameSlug, Name: r.GameName, Icon: r.GameIcon, Accent: r.GameAccent}, CreatedAt: jsjson.Time{Time: r.CreatedAt}}
 }
 
 func load(ctx context.Context, where string, args ...any) ([]row, error) {
-	return db.Select[row](ctx, `select n.id as notification_id, n.user_id, n.kind, n.read_at is not null as read, n.feedback_id, f.title,
+	return db.Select[row](ctx, `select n.id as notification_id, n.user_id, n.kind, n.read_at is not null as read, n.feedback_id, f.kind as feedback_kind, f.title,
+			f.user_id = n.user_id as mine, case when n.kind in ('closed', 'resolved', 'declined') then f.close_note else '' end as note,
 			g.slug as game_slug, g.name as game_name, g.icon as game_icon, g.accent as game_accent, n.created_at, u.id, u.name, u.image, u.emblem, u.prestige
 		from notifications n join game_feedback f on f.id = n.feedback_id join games g on g.slug = f.game join "user" u on u.id = n.actor_id
 		where `+where+` order by n.created_at desc, n.id desc limit ?`, args...)
@@ -115,18 +125,21 @@ func Replied(ctx context.Context, actorID, feedbackID, replyID string) error {
 		`(u.id = f.user_id or u.id in (select r.user_id from game_feedback_replies r where r.feedback_id = f.id) or `+isMaker+`)`, adminEmails(ctx))
 }
 
-// Closed tells the thread's author that someone else closed or reopened it.
-// Only the last change stays, so switching back and forth can't pile up.
-func Closed(ctx context.Context, actorID, feedbackID string, open bool) error {
-	if _, err := db.Exec(ctx, `delete from notifications where feedback_id = ? and kind in ('closed', 'reopened')`, feedbackID); err != nil {
+// Changed tells the thread's author and everyone who said "me too" that
+// someone else closed it (closed, resolved or declined) or reopened it
+// (reopened, or broken when a fix didn't work). The maker hears about a
+// reopened thread too. Only the last change stays, so switching back and
+// forth can't pile up.
+func Changed(ctx context.Context, actorID, feedbackID, kind string) error {
+	if _, err := db.Exec(ctx, `delete from notifications where feedback_id = ? and kind not in ('feedback', 'reply')`, feedbackID); err != nil {
 		return err
 	}
-	kind := "closed"
-	if open {
-		kind = "reopened"
+	who, args := `u.id = f.user_id or u.id in (select m.user_id from game_feedback_me_toos m where m.feedback_id = f.id)`, []any{}
+	if kind == "reopened" || kind == "broken" {
+		who, args = who+` or `+isMaker, append(args, adminEmails(ctx))
 	}
 
-	return notify(ctx, kind, actorID, feedbackID, nil, `u.id = f.user_id`)
+	return notify(ctx, kind, actorID, feedbackID, nil, `(`+who+`)`, args...)
 }
 
 func adminEmails(ctx context.Context) models.TextArray {

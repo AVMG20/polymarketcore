@@ -491,6 +491,8 @@ export interface AdminPlayersResponse {
 
 export type FeedbackKind = 'bug' | 'idea' | 'other'
 export type FeedbackStatus = 'open' | 'closed'
+/** How the maker says a closed thread ended. */
+export type FeedbackOutcome = 'resolved' | 'declined'
 
 /** The game a feedback list or thread belongs to. */
 export interface GameRef {
@@ -505,9 +507,20 @@ export interface FeedbackThread {
     kind: FeedbackKind
     title: string
     open: boolean
+    /** Null while open, and when its author closed it. */
+    outcome: FeedbackOutcome | null
+    game: GameRef
     author: PlayerRef
     replies: number
+    /** How many other players have the same bug. */
+    meToos: number
     createdAt: string
+}
+
+/** `GET /api/me/feedback?before=<id>`: 30 of the threads the player opened, newest first. */
+export interface MyFeedbackResponse {
+    threads: FeedbackThread[]
+    more: boolean
 }
 
 /** `GET /api/games/:slug/feedback?status&before=<id>`: 30 threads, newest first. */
@@ -531,26 +544,49 @@ export interface FeedbackPost {
     createdAt: string
 }
 
-/** One thread: `GET`, `POST` and `PATCH` under `/api/games/:slug/feedback`, and its replies' endpoints. */
+/** How a thread ended; `by` is null for threads closed before the hub kept it. */
+export interface FeedbackClosing {
+    outcome: FeedbackOutcome | null
+    note: string
+    by: PlayerRef | null
+    at: string
+}
+
+/** One thread: `GET`, `POST` and `PATCH` under `/api/games/:slug/feedback`, and its replies' and me-too endpoints. */
 export interface FeedbackDetailResponse {
     game: GameRef
     kind: FeedbackKind
     title: string
     open: boolean
+    closing: FeedbackClosing | null
     canClose: boolean
+    /** Closes it with an outcome: the maker and admins. */
+    canResolve: boolean
+    meToos: number
+    /** The viewer has the same bug. */
+    meToo: boolean
+    canMeToo: boolean
     post: FeedbackPost
     replies: FeedbackPost[]
 }
 
 export interface AppNotification {
     id: string
-    /** `feedback` is a new thread on the player's game; `closed` and `reopened` are about their own thread. */
-    kind: 'feedback' | 'reply' | 'closed' | 'reopened'
+    /**
+     * `feedback` is a new thread on the player's game. `closed`, `resolved`, `declined`, `reopened` and `broken` (the
+     * fix didn't work) are changes to a thread the player opened, said "me too" on or, for the last two, gets as the maker.
+     */
+    kind: 'feedback' | 'reply' | 'closed' | 'resolved' | 'declined' | 'reopened' | 'broken'
     read: boolean
     actor: PlayerRef
     feedbackId: string
+    feedbackKind: FeedbackKind
     /** The thread's title. */
     title: string
+    /** The player opened the thread. */
+    mine: boolean
+    /** What the closer wrote, or empty. */
+    note: string
     game: GameRef
     createdAt: string
 }
