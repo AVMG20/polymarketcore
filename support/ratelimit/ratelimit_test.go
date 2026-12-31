@@ -47,3 +47,14 @@ func TestEnforceAnswers429WithRetryAfter(t *testing.T) {
 		t.Fatalf("got %d %q Retry-After=%s", e.Status, e.Message, e.Header.Get("Retry-After"))
 	}
 }
+
+func TestAShortRuleDoesNotEndALongerWindow(t *testing.T) {
+	now := time.UnixMilli(1_000_000)
+	limiter := New(func() time.Time { return now })
+	limiter.Hit("long", 1, 10*time.Minute)
+	now = now.Add(2 * time.Minute)
+	limiter.Hit("short", 1, 10*time.Second)
+	if wait := limiter.Hit("long", 1, 10*time.Minute); wait != 8*time.Minute {
+		t.Fatalf("long window waited %v, want 8m", wait)
+	}
+}

@@ -23,6 +23,7 @@ type Limiter struct {
 
 type window struct {
 	start time.Time
+	per   time.Duration
 	count int
 }
 
@@ -36,10 +37,10 @@ func (l *Limiter) Hit(key string, limit int, per time.Duration) time.Duration {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	t := l.now()
-	l.sweep(t, per)
+	l.sweep(t)
 	w := l.windows[key]
 	if w == nil || t.Sub(w.start) >= per {
-		l.windows[key] = &window{start: t, count: 1}
+		l.windows[key] = &window{start: t, per: per, count: 1}
 
 		return 0
 	}
@@ -51,13 +52,13 @@ func (l *Limiter) Hit(key string, limit int, per time.Duration) time.Duration {
 	return 0
 }
 
-func (l *Limiter) sweep(t time.Time, per time.Duration) {
+func (l *Limiter) sweep(t time.Time) {
 	if t.Sub(l.lastSweep) < time.Minute {
 		return
 	}
 	l.lastSweep = t
 	for key, w := range l.windows {
-		if t.Sub(w.start) >= per {
+		if t.Sub(w.start) >= w.per {
 			delete(l.windows, key)
 		}
 	}
