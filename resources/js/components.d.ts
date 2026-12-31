@@ -46,6 +46,7 @@ declare module 'vue' {
     PnxLaunchChecklist: typeof import('./components/pnx/LaunchChecklist.vue')['default']
     PnxLogo: typeof import('./components/pnx/Logo.vue')['default']
     PnxManageGameRow: typeof import('./components/pnx/ManageGameRow.vue')['default']
+    PnxNotifications: typeof import('./components/pnx/Notifications.vue')['default']
     PnxPasswordInput: typeof import('./components/pnx/PasswordInput.vue')['default']
     PnxPlayerAvatar: typeof import('./components/pnx/PlayerAvatar.vue')['default']
     PnxPrestigeBadge: typeof import('./components/pnx/PrestigeBadge.vue')['default']

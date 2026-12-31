@@ -1,8 +1,11 @@
+import type { HubMessage } from '#shared/types/api'
+
 /**
  * Live "playing now" counts over one shared WebSocket (/api/presence). Pages
  * that show counts call `usePresence()`; the /play page also calls
  * `reportPlaying(slug)`. The socket opens with the first user, closes when the
- * last one unmounts, and reconnects with backoff.
+ * last one unmounts, and reconnects with backoff. The same socket carries
+ * notifications (`useNotifications`), through `onHubMessage`.
  */
 const counts = ref<Record<string, number>>({})
 let socket: WebSocket | null = null
@@ -13,6 +16,12 @@ let active = true
 let activeTimer: ReturnType<typeof setInterval> | undefined
 let retry = 0
 let retryTimer: ReturnType<typeof setTimeout> | undefined
+const listeners = new Set<(message: HubMessage) => void>()
+
+/** Hear every message of the shared socket, for as long as the app runs. */
+export function onHubMessage(listener: (message: HubMessage) => void) {
+    listeners.add(listener)
+}
 
 function send() {
     if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(playing ? { play: playing, active } : { play: null }))
@@ -29,8 +38,9 @@ function connect() {
     }
     ws.onmessage = (e) => {
         try {
-            const data = JSON.parse(String(e.data)) as { counts?: Record<string, number> }
+            const data = JSON.parse(String(e.data)) as HubMessage
             if (data.counts) counts.value = data.counts
+            for (const listener of listeners) listener(data)
         } catch { /* ignore */ }
     }
     ws.onclose = () => {

@@ -1,3 +1,4 @@
+import { useDocumentVisibility } from '@vueuse/core'
 import { toast } from 'vue-sonner'
 import type { FeedbackDetailResponse, FeedbackKind, FeedbackListResponse, FeedbackStatus, FeedbackThread } from '#shared/types/api'
 
@@ -78,6 +79,14 @@ export function useFeedbackThread(slug: MaybeRefOrGetter<string>, id: MaybeRefOr
     const path = () => `${feedbackPath(toValue(slug))}/${encodeURIComponent(toValue(id))}`
     const { data, pending, error, refresh } = useResource(() => `pnx-feedback-thread-${toValue(id)}`, () => apiFetch<FeedbackDetailResponse>(path()))
     const busy = ref(false)
+
+    // A reply, close or reopen by someone else shows at once, and what the player sees here is read.
+    const { latest, unread, markRead } = useNotifications()
+    const visibility = useDocumentVisibility()
+    watch(latest, (n) => { if (n?.feedbackId === toValue(id)) void refresh() })
+    watch([unread, visibility, () => toValue(id)], () => {
+        if (unread.value && visibility.value === 'visible') void markRead({ feedback: toValue(id) })
+    }, { immediate: true })
 
     async function run<T>(fallback: string, request: () => Promise<T>): Promise<T | null> {
         busy.value = true

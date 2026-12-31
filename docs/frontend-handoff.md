@@ -45,6 +45,7 @@ Pages are Inertia pages (`resources/js/pages/`). Each gets its first paint as th
 | `useAdminApps()` | `apps` (each with its `gameList`), `create`, `setStatus(id, status)`, `verify(id, publish)`, `revealedKey`, `busy`. |
 | `useMyApps()`, `useMyApp(id)` | The player's apps with their games, or one app: `create`, `updateApp`, `rotateKey`, `updateGame`, `revealedKey`. Admins can open any app with `useMyApp`. |
 | `useFeedbackList(slug, status)`, `useNewFeedback(slug)`, `useFeedbackThread(slug, id)` | A game's open or closed feedback threads (`threads`, `hasMore`, `more()`), opening one (`send`), and one thread (`reply`, `removeReply`, `setOpen`, `remove`). |
+| `useNotifications()` | The player's notifications: `unread` (live), `items`, `load()`, `more()`, `markRead({ through } \| { feedback })`, `latest` (the last one that came in while the page was open). |
 | `useGameEditor(game)` | The form behind the game editor: `form`, `icon`, `changes` (only what differs), `dirty`, `reset()`. |
 | `useAwaitingReview()` | How many apps wait for an admin (the `awaitingReview` shared prop, admins only). |
 
@@ -76,6 +77,8 @@ game's maker is `GameSummary.app.owner` (a full `PlayerRef`).
 | `GET /api/games/:slug/feedback/:id` | user | `{ game, kind, title, open, canClose, post, replies }`; `post` and each reply are `{ id, body (markdown), author, maker, canDelete, createdAt }` |
 | `PATCH /api/games/:slug/feedback/:id`, `DELETE` | author, maker (PATCH only), admin | `{ open }` → the thread; `{ deleted: true }` |
 | `POST /api/games/:slug/feedback/:id/replies`, `DELETE …/replies/:reply` | user, 10 per minute; author, admin | `{ body }` → the thread (201); the thread |
+| `GET /api/me/notifications?before=<id>` | user | `{ notifications: [{ id, kind: 'feedback'\|'reply'\|'closed'\|'reopened', read, actor, feedbackId, title, game, createdAt }] (30, newest first), unread, more }` |
+| `POST /api/me/notifications/read` | user | `{ through: <id> }` (that one and older) or `{ feedback: <thread id> }` → `{ unread }` |
 | `GET /api/leaderboard?limit&offset` | user | `{ entries: [{ rank, id, name, image, stars, title, heldSince, games: { [slug]: level }, madeGames: [{ slug, name, icon, accent }] }], total, me }`. Ties go to whoever has held their total longest. |
 | `GET /api/players/:id` | user | `{ player: { id, name, image, stars, title, nextTitle, rank, joinedAt }, tracks: StarTrack[], games: GameSummary[] (games of apps the player owns), recent: FeedEvent[] }`. `StarTrack`: `{ game, name, icon, accent, counts, verified, retired, stars, best, maxStars, updatedAt, levels: [{ key, position, name, description }] }` (public games the player has a level in). |
 | `GET /api/feed?before=<iso>` | user | `{ events: [{ id, type: 'star'\|'claim'\|'join'\|'title', player, payload, createdAt }] }` (50). Star payload: `{ game, gameName, from, stars, direction: 'up'\|'down', name, total }` → "reached ★3" / "dropped to ★1". |

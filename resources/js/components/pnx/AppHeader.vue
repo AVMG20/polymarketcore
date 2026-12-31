@@ -33,7 +33,7 @@ const active = (to: string) => path.value === to || path.value.startsWith(`${to}
     <header class="sticky top-0 z-40 border-b bg-background/85 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div class="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 sm:gap-4">
             <Link href="/" class="flex items-center gap-1.5 font-display text-xl font-extrabold tracking-tight">
-                <PnxLogo class="size-7" />Polynux
+                <PnxLogo class="size-7" /><span :class="me ? 'max-sm:sr-only' : ''">Polynux</span>
             </Link>
             <nav v-if="me" class="ml-2 hidden items-center gap-1 text-sm md:flex" aria-label="Main">
                 <Button
@@ -58,6 +58,7 @@ const active = (to: string) => path.value === to || path.value.startsWith(`${to}
                 <template v-if="me">
                     <Link href="/gems" data-pnx-wallet class="rounded-full" aria-label="Gem history"><PnxGemChip :amount="me.gems" /></Link>
                     <Link :href="`/players/${me.id}`" class="rounded-full" aria-label="Your profile"><PnxStarChip :count="me.stars" /></Link>
+                    <PnxNotifications />
                     <DropdownMenu :modal="false">
                         <DropdownMenuTrigger as-child>
                             <button class="relative rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50" :aria-label="review ? `Account, ${review} to review` : 'Account'">

@@ -541,3 +541,30 @@ export interface FeedbackDetailResponse {
     post: FeedbackPost
     replies: FeedbackPost[]
 }
+
+export interface AppNotification {
+    id: string
+    /** `feedback` is a new thread on the player's game; `closed` and `reopened` are about their own thread. */
+    kind: 'feedback' | 'reply' | 'closed' | 'reopened'
+    read: boolean
+    actor: PlayerRef
+    feedbackId: string
+    /** The thread's title. */
+    title: string
+    game: GameRef
+    createdAt: string
+}
+
+/** `GET /api/me/notifications?before=<id>`: 30, newest first. */
+export interface NotificationsResponse {
+    notifications: AppNotification[]
+    unread: number
+    more: boolean
+}
+
+/** What the server sends over `/api/presence`. */
+export interface HubMessage {
+    counts?: Record<string, number>
+    unread?: number
+    notification?: AppNotification
+}

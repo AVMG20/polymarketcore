@@ -1,10 +1,13 @@
 // Package live serves /api/presence, the WebSocket behind the "playing now"
 // counts: signed-in players receive {"counts": {"<slug>": players}}, and a
 // /play page sends {"play": "<slug>", "active": bool} (or {"play": null}).
+// It also carries the player's notifications: {"unread": n} when it opens and
+// whenever that changes, with "notification" when a new one came in.
 package live
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"sync/atomic"
@@ -14,6 +17,7 @@ import (
 
 	"app/access"
 	"app/models"
+	"app/notifications"
 	"app/presence"
 	"app/services"
 )
@@ -39,6 +43,8 @@ type Handler struct {
 	Hub func(r *http.Request) *presence.Hub
 	// Origin reports whether a browser Origin may open the socket.
 	Origin func(r *http.Request, origin string) bool
+	// Unread counts the player's unread notifications.
+	Unread func(r *http.Request, userID string) (int, error)
 }
 
 // Presence is the handler wired to the session cookie, the services' hub
@@ -54,6 +60,7 @@ func Presence() http.Handler {
 		},
 		Hub:    func(r *http.Request) *presence.Hub { return services.From(r.Context()).Presence },
 		Origin: access.TrustedOrigin,
+		Unread: func(r *http.Request, userID string) (int, error) { return notifications.Unread(r.Context(), userID) },
 	}
 }
 
@@ -117,6 +124,12 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	go p.write(ctx, conn, cancel)
 	hub.Open(p, userID)
 	defer hub.Close(p)
+	// Counted after Open: one that comes in meanwhile is pushed by itself.
+	if unread, err := h.Unread(r, userID); err != nil {
+		slog.ErrorContext(r.Context(), "presence: counting unread notifications failed", "error", err)
+	} else {
+		_ = p.Send(`{"unread":` + strconv.Itoa(unread) + `}`)
+	}
 
 	for {
 		kind, data, err := conn.Read(ctx)

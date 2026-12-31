@@ -2,7 +2,7 @@
 // /play page socket (/api/presence). It lives in memory (one container), so a
 // restart starts from zero and the pages reconnect and report again. A player
 // counts once per game however many tabs they have open; signed-out sockets
-// only listen.
+// only listen. The same sockets carry a player's notifications (SendTo).
 //
 // Play sessions are per player and game, not per socket, so they can't be
 // inflated:
@@ -341,12 +341,29 @@ func (h *Hub) scheduleBroadcast() {
 			peers = append(peers, e.peer)
 		}
 		h.mu.Unlock()
-		for _, p := range peers {
-			if err := p.Send(message); err != nil {
-				h.Close(p)
-			}
-		}
+		h.send(peers, message)
 	})
+}
+
+func (h *Hub) send(peers []Peer, message string) {
+	for _, p := range peers {
+		if err := p.Send(message); err != nil {
+			h.Close(p)
+		}
+	}
+}
+
+// SendTo sends a message to every open page of one player.
+func (h *Hub) SendTo(userID, message string) {
+	h.mu.Lock()
+	var peers []Peer
+	for _, e := range h.peers {
+		if e.userID == userID {
+			peers = append(peers, e.peer)
+		}
+	}
+	h.mu.Unlock()
+	h.send(peers, message)
 }
 
 // Open registers a signed-in player's socket and sends it the counts.

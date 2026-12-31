@@ -69,7 +69,8 @@ func Show(r *web.Request) *web.Response {
 
 // Update closes ({ open: false }) or reopens ({ open: true }) a thread.
 func Update(r *web.Request) *web.Response {
-	if _, err := access.User(r); err != nil {
+	u, err := access.User(r)
+	if err != nil {
 		return web.Fail(err)
 	}
 	slug, id := r.PathValue("slug"), r.PathValue("id")
@@ -84,7 +85,7 @@ func Update(r *web.Request) *web.Response {
 	if !thread.CanClose {
 		return web.Fail(apierr.Forbidden("Only the author, the game's maker and admins can close or reopen feedback"))
 	}
-	if err := feedback.SetOpen(r, id, open); err != nil {
+	if err := feedback.SetOpen(r, u.ID, id, open); err != nil {
 		return web.Fail(err)
 	}
 

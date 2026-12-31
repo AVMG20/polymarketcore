@@ -76,6 +76,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 	api.Put("/me/emblem", me.SaveEmblem)
 	api.Get("/me/emblem/history", me.EmblemHistory)
 	api.Put("/me/game-order", me.SaveGameOrder)
+	api.Get("/me/notifications", me.Notifications)
+	api.Post("/me/notifications/read", me.ReadNotifications)
 	api.Post("/gems/claim", me.Claim)
 	api.Get("/gems/history", me.History)
 	api.Get("/gems/stats", me.Stats)

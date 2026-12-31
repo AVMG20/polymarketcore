@@ -71,7 +71,7 @@ really improves things, and then in every repo's copy at once. Keep `resources/a
   claim, the welcome grant), `spends` (idempotency, the unverified cap), `stars` (levels, bounties,
   verification), `registry` (apps, manifests, developer tokens, `BOOTSTRAP_APPS`), `launch` (ES256 keys,
   rotation, launch tokens), `readmodel` (leaderboard, feed, profiles, gem history, play stats), `presence`
-  (who plays what), `feedback` (threads and replies on a game), `emblem`, `accounts` (passwords, sessions, Discord), `economy` (constants, titles,
+  (who plays what), `feedback` (threads and replies on a game), `notifications`, `emblem`, `accounts` (passwords, sessions, Discord), `economy` (constants, titles,
   bounties, the claim pile, Amsterdam days), `appurls` (base/return/image/repo URL rules).
 - `requests` parses every input with the messages the old zod schemas produced (`support/check`); the
   golden tests in `requests/testdata` pin them. `support/apierr` writes h3's error body
@@ -139,6 +139,9 @@ really improves things, and then in every repo's copy at once. Keep `resources/a
   (`readmodel.VisibleGame`).
 - The author, the game's maker and admins close and reopen a thread. Only the author and admins delete: a maker can't
   remove criticism. My games shows how many threads are open.
+- `notifications` tells the maker about new threads, everyone in a thread about replies, and its author when someone
+  else closes or reopens it. Admins stand in for the maker of apps without an owner. Rows are written in the
+  feedback's transaction and pushed after the commit over the presence socket (`Hub.SendTo`).
 
 ### Concurrency: never read-then-write value
 
@@ -190,7 +193,8 @@ Ids, keys, tokens, outcomes and amounts come from `support/random` (`ID`, `Token
 - **Toasts are for errors and failures only** (`vue-sonner`). Never success toasts: the UI updating is the feedback.
 - Keep page logic in composables so pages stay presentational.
 - Presence: `usePresence` keeps one WebSocket to `/api/presence` (client sends `{play, active}`, server
-  `{counts}`); there is no broadcasting server, keep it that way.
+  `{counts}` and `{unread, notification?}`, which `useNotifications` reads); there is no broadcasting server, keep it
+  that way.
 
 ### Schema changes
 

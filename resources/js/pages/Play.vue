@@ -90,7 +90,8 @@ const feedbackOpen = ref(false)
             <span class="min-w-0 flex-1 truncate font-display font-bold">{{ title }}</span>
             <template v-if="me">
                 <Link href="/gems" data-pnx-wallet class="shrink-0 rounded-full" aria-label="Gem history"><PnxGemChip :amount="me.gems" size="sm" /></Link>
-                <PnxStarChip :count="me.stars" size="sm" class="max-[380px]:hidden" />
+                <PnxStarChip :count="me.stars" size="sm" class="max-sm:hidden" />
+                <PnxNotifications in-game />
             </template>
             <Button v-if="launch" variant="ghost" size="icon-sm" aria-label="Give feedback" title="Give feedback" @click="feedbackOpen = true"><MessageSquarePlus /></Button>
             <Button v-if="launch" variant="ghost" size="icon-sm" as-child aria-label="Open in new tab">

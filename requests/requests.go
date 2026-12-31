@@ -917,3 +917,47 @@ func ParseFeedbackPage(query any) (FeedbackPage, error) {
 
 	return page, err
 }
+
+// ParseBefore reads ?before=<id>, "" when absent.
+func ParseBefore(query any) (string, error) {
+	o, err := check.Root(query).Object("")
+	if err != nil {
+		return "", err
+	}
+	before, err := o.Field("before").OptionalString("", check.MaxLen(100))
+	if err != nil || before == nil {
+		return "", err
+	}
+
+	return *before, nil
+}
+
+// ReadNotifications is which notifications to mark read; one of the two is set.
+type ReadNotifications struct {
+	Through  string
+	Feedback string
+}
+
+// ParseReadNotifications reads the POST /api/me/notifications/read body.
+func ParseReadNotifications(body any) (ReadNotifications, error) {
+	o, err := check.Root(body).Object("")
+	if err != nil {
+		return ReadNotifications{}, err
+	}
+	through, err := o.Field("through").OptionalString("", check.MaxLen(100))
+	if err != nil {
+		return ReadNotifications{}, err
+	}
+	thread, err := o.Field("feedback").OptionalString("", check.MaxLen(100))
+	if err != nil {
+		return ReadNotifications{}, err
+	}
+	switch {
+	case through != nil && *through != "" && thread == nil:
+		return ReadNotifications{Through: *through}, nil
+	case thread != nil && *thread != "" && through == nil:
+		return ReadNotifications{Feedback: *thread}, nil
+	}
+
+	return ReadNotifications{}, check.Fail("", "Send either through (a notification id) or feedback (a thread id)")
+}

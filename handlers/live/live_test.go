@@ -27,6 +27,7 @@ func server(t *testing.T) (*httptest.Server, *presence.Hub) {
 		User:   func(r *http.Request) string { return r.Header.Get("X-Test-User") },
 		Hub:    func(*http.Request) *presence.Hub { return hub },
 		Origin: func(_ *http.Request, origin string) bool { return origin == hubOrigin },
+		Unread: func(*http.Request, string) (int, error) { return 3, nil },
 	})
 	t.Cleanup(srv.Close)
 

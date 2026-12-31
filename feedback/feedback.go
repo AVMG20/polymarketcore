@@ -10,6 +10,7 @@ import (
 
 	"go.laravel.com/db"
 
+	"app/notifications"
 	"app/readmodel"
 	"app/support/apierr"
 	"app/support/jsjson"
@@ -175,24 +176,43 @@ type NewThread struct {
 // Open starts a thread on a game and returns its id.
 func Open(ctx context.Context, userID, slug string, thread NewThread) (string, error) {
 	id := random.ID()
-	_, err := db.Exec(ctx, `insert into game_feedback (id, game, user_id, kind, title, body) values (?, ?, ?, ?, ?, ?)`,
-		id, slug, userID, thread.Kind, thread.Title, thread.Body)
+	err := db.Transaction(ctx, func(ctx context.Context) error {
+		if _, err := db.Exec(ctx, `insert into game_feedback (id, game, user_id, kind, title, body) values (?, ?, ?, ?, ?, ?)`,
+			id, slug, userID, thread.Kind, thread.Title, thread.Body); err != nil {
+			return err
+		}
+
+		return notifications.Opened(ctx, userID, id)
+	})
 
 	return id, err
 }
 
 // Reply adds a reply to a thread.
 func Reply(ctx context.Context, userID, id, body string) error {
-	_, err := db.Exec(ctx, `insert into game_feedback_replies (id, feedback_id, user_id, body) values (?, ?, ?, ?)`, random.ID(), id, userID, body)
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		replyID := random.ID()
+		if _, err := db.Exec(ctx, `insert into game_feedback_replies (id, feedback_id, user_id, body) values (?, ?, ?, ?)`, replyID, id, userID, body); err != nil {
+			return err
+		}
 
-	return err
+		return notifications.Replied(ctx, userID, id, replyID)
+	})
 }
 
-// SetOpen closes or reopens a thread.
-func SetOpen(ctx context.Context, id string, open bool) error {
-	_, err := db.Exec(ctx, `update game_feedback set closed_at = case when ? then null else coalesce(closed_at, now()) end where id = ?`, open, id)
+// SetOpen closes or reopens a thread; one that already is as asked stays as it was.
+func SetOpen(ctx context.Context, userID, id string, open bool) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		res, err := db.Exec(ctx, `update game_feedback set closed_at = case when ? then null else now() end where id = ? and (closed_at is null) <> ?`, open, id, open)
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return nil
+		}
 
-	return err
+		return notifications.Closed(ctx, userID, id, open)
+	})
 }
 
 // Delete removes a thread and its replies.

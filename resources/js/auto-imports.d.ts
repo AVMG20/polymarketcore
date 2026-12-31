@@ -51,6 +51,7 @@ declare global {
   const onBeforeUpdate: typeof import('vue').onBeforeUpdate
   const onDeactivated: typeof import('vue').onDeactivated
   const onErrorCaptured: typeof import('vue').onErrorCaptured
+  const onHubMessage: typeof import('./composables/usePresence').onHubMessage
   const onMounted: typeof import('vue').onMounted
   const onRenderTracked: typeof import('vue').onRenderTracked
   const onRenderTriggered: typeof import('vue').onRenderTriggered
@@ -115,6 +116,7 @@ declare global {
   const useMyApp: typeof import('./composables/useMyApps').useMyApp
   const useMyApps: typeof import('./composables/useMyApps').useMyApps
   const useNewFeedback: typeof import('./composables/useFeedback').useNewFeedback
+  const useNotifications: typeof import('./composables/useNotifications').useNotifications
   const usePage: typeof import('@inertiajs/vue3').usePage
   const usePath: typeof import('./composables/usePath').usePath
   const usePlayerProfile: typeof import('./composables/useHubData').usePlayerProfile
@@ -212,6 +214,7 @@ declare module 'vue' {
     readonly onBeforeUpdate: UnwrapRef<typeof import('vue')['onBeforeUpdate']>
     readonly onDeactivated: UnwrapRef<typeof import('vue')['onDeactivated']>
     readonly onErrorCaptured: UnwrapRef<typeof import('vue')['onErrorCaptured']>
+    readonly onHubMessage: UnwrapRef<typeof import('./composables/usePresence')['onHubMessage']>
     readonly onMounted: UnwrapRef<typeof import('vue')['onMounted']>
     readonly onRenderTracked: UnwrapRef<typeof import('vue')['onRenderTracked']>
     readonly onRenderTriggered: UnwrapRef<typeof import('vue')['onRenderTriggered']>
@@ -276,6 +279,7 @@ declare module 'vue' {
     readonly useMyApp: UnwrapRef<typeof import('./composables/useMyApps')['useMyApp']>
     readonly useMyApps: UnwrapRef<typeof import('./composables/useMyApps')['useMyApps']>
     readonly useNewFeedback: UnwrapRef<typeof import('./composables/useFeedback')['useNewFeedback']>
+    readonly useNotifications: UnwrapRef<typeof import('./composables/useNotifications')['useNotifications']>
     readonly usePage: UnwrapRef<typeof import('@inertiajs/vue3')['usePage']>
     readonly usePath: UnwrapRef<typeof import('./composables/usePath')['usePath']>
     readonly usePlayerProfile: UnwrapRef<typeof import('./composables/useHubData')['usePlayerProfile']>
