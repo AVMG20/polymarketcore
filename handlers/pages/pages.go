@@ -16,6 +16,7 @@ import (
 	"app/access"
 	"app/economy"
 	"app/emblem"
+	"app/feedback"
 	"app/handlers/hub"
 	"app/handlers/myapps"
 	"app/handlers/public"
@@ -115,7 +116,37 @@ func Game(r *web.Request) *web.Response {
 		return render(r, "Games/Show", "Game · Polynux", nil, "slug", slug)
 	}
 
-	return render(r, "Games/Show", detail.Game.Name+" · Polynux", preload{"pnx-game-" + slug: detail}, "slug", slug)
+	threads, err := feedback.Threads(r, access.Viewer(r), slug, true, "")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return render(r, "Games/Show", detail.Game.Name+" · Polynux", preload{"pnx-game-" + slug: detail, "pnx-feedback-" + slug + "-open": threads}, "slug", slug)
+}
+
+// Feedback is the list of a game's feedback threads (?status=closed for the closed ones).
+func Feedback(r *web.Request) *web.Response {
+	slug, status := r.PathValue("slug"), "open"
+	if r.URL.Query().Get("status") == "closed" {
+		status = "closed"
+	}
+	threads, err := feedback.Threads(r, access.Viewer(r), slug, status == "open", "")
+	if err != nil {
+		return render(r, "Games/Feedback/Index", "Feedback · Polynux", nil, "slug", slug)
+	}
+
+	return render(r, "Games/Feedback/Index", threads.Game.Name+" feedback · Polynux", preload{"pnx-feedback-" + slug + "-" + status: threads}, "slug", slug)
+}
+
+// FeedbackThread is one feedback thread and its replies.
+func FeedbackThread(r *web.Request) *web.Response {
+	slug, id := r.PathValue("slug"), r.PathValue("id")
+	thread, err := feedback.Find(r, access.Viewer(r), slug, id)
+	if err != nil {
+		return render(r, "Games/Feedback/Show", "Feedback · Polynux", nil, "slug", slug, "id", id)
+	}
+
+	return render(r, "Games/Feedback/Show", thread.Title+" · Polynux", preload{"pnx-feedback-thread-" + id: thread}, "slug", slug, "id", id)
 }
 
 // Play is the full-screen game page (the launch token is fetched by the page, never cached).

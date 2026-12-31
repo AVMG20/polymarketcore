@@ -71,7 +71,7 @@ really improves things, and then in every repo's copy at once. Keep `resources/a
   claim, the welcome grant), `spends` (idempotency, the unverified cap), `stars` (levels, bounties,
   verification), `registry` (apps, manifests, developer tokens, `BOOTSTRAP_APPS`), `launch` (ES256 keys,
   rotation, launch tokens), `readmodel` (leaderboard, feed, profiles, gem history, play stats), `presence`
-  (who plays what), `emblem`, `accounts` (passwords, sessions, Discord), `economy` (constants, titles,
+  (who plays what), `feedback` (threads and replies on a game), `emblem`, `accounts` (passwords, sessions, Discord), `economy` (constants, titles,
   bounties, the claim pile, Amsterdam days), `appurls` (base/return/image/repo URL rules).
 - `requests` parses every input with the messages the old zod schemas produced (`support/check`); the
   golden tests in `requests/testdata` pin them. `support/apierr` writes h3's error body
@@ -131,6 +131,14 @@ really improves things, and then in every repo's copy at once. Keep `resources/a
   writes only the fields whose declared value changed.
 - Admins manage any app through the same pages and endpoints as owners (`registry.ManagedApp`); `/admin/apps` is the
   review queue plus the list.
+
+### Feedback
+
+- Players open threads (bug, idea or other) on a game and reply to them (`feedback`, `handlers/gamefeedback`,
+  `handlers/feedbackreplies`). Whoever can open the game's page can read and write its feedback
+  (`readmodel.VisibleGame`).
+- The author, the game's maker and admins close and reopen a thread. Only the author and admins delete: a maker can't
+  remove criticism. My games shows how many threads are open.
 
 ### Concurrency: never read-then-write value
 

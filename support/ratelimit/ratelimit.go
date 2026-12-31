@@ -72,12 +72,15 @@ type Rule struct {
 	Label string
 }
 
-// Limits per caller (contract: per 10 s).
+// Limits per caller (contract: per 10 s for apps and developer tokens).
 var (
 	VerifiedApp    = Rule{Limit: 600, Per: 10 * time.Second}
 	UnverifiedApp  = Rule{Limit: 60, Per: 10 * time.Second}
 	DeveloperToken = Rule{Limit: 60, Per: 10 * time.Second}
 	Claim          = Rule{Limit: 5, Per: 10 * time.Second}
+	// Feedback and FeedbackReply are per player, over all games.
+	Feedback      = Rule{Limit: 5, Per: 10 * time.Minute, Label: "you"}
+	FeedbackReply = Rule{Limit: 10, Per: time.Minute, Label: "you"}
 	// Auth is better-auth's rule for sign-in, sign-up and change-password: 3 per 10 s per IP.
 	Auth = Rule{Limit: 3, Per: 10 * time.Second}
 )

@@ -208,23 +208,25 @@ type DeveloperGame struct {
 
 // OwnedGame adds the editable display fields and this week's play for the hub's own pages.
 type OwnedGame struct {
-	Slug        string          `json:"slug"`
-	Name        string          `json:"name"`
-	Tagline     *string         `json:"tagline"`
-	Description *string         `json:"description"`
-	PlayPath    string          `json:"playPath"`
-	Icon        *string         `json:"icon"`
-	Cover       *string         `json:"cover"`
-	Video       *string         `json:"video"`
-	Accent      *string         `json:"accent"`
-	Retired     bool            `json:"retired"`
-	PlayURL     string          `json:"playUrl"`
-	Visibility  string          `json:"visibility"`
-	Counts      bool            `json:"counts"`
-	CreatedAt   jsjson.Time     `json:"createdAt"`
-	WeekPlayers int             `json:"weekPlayers"`
-	WeekSeconds int             `json:"weekSeconds"`
-	Stars       []DeveloperStar `json:"stars"`
+	Slug        string      `json:"slug"`
+	Name        string      `json:"name"`
+	Tagline     *string     `json:"tagline"`
+	Description *string     `json:"description"`
+	PlayPath    string      `json:"playPath"`
+	Icon        *string     `json:"icon"`
+	Cover       *string     `json:"cover"`
+	Video       *string     `json:"video"`
+	Accent      *string     `json:"accent"`
+	Retired     bool        `json:"retired"`
+	PlayURL     string      `json:"playUrl"`
+	Visibility  string      `json:"visibility"`
+	Counts      bool        `json:"counts"`
+	CreatedAt   jsjson.Time `json:"createdAt"`
+	WeekPlayers int         `json:"weekPlayers"`
+	WeekSeconds int         `json:"weekSeconds"`
+	// OpenFeedback is how many feedback threads are open.
+	OpenFeedback int             `json:"openFeedback"`
+	Stars        []DeveloperStar `json:"stars"`
 }
 
 // DeveloperStar is one level as the developer sees it.
@@ -281,13 +283,26 @@ func gamesByApp(ctx context.Context, appIDs []string, hubURL string) (map[string
 		return nil, err
 	}
 
+	type feedbackRow struct {
+		Game string
+		N    int
+	}
+	open, err := db.Select[feedbackRow](ctx, `select game, count(*)::int as n from game_feedback where game in (?) and closed_at is null group by game`, db.In(slugs))
+	if err != nil {
+		return nil, err
+	}
+	openFeedback := map[string]int{}
+	for _, f := range open {
+		openFeedback[f.Game] = f.N
+	}
+
 	for _, g := range games {
 		owned := OwnedGame{
 			Slug: g.Slug, Name: g.Name, Tagline: g.Tagline, Description: g.Description, PlayPath: g.PlayPath,
 			Icon: g.Icon, Cover: g.Cover, Video: g.Video, Accent: g.Accent, Retired: g.RetiredAt != nil, PlayURL: hubURL + "/play/" + g.Slug,
 			Visibility: g.Visibility, Counts: GameCounts(g.Visibility, g.RetiredAt, g.AppStatus, g.AppVerified),
 			CreatedAt: jsjson.Time{Time: g.CreatedAt}, WeekPlayers: week[g.Slug].Players, WeekSeconds: week[g.Slug].Seconds,
-			Stars: []DeveloperStar{},
+			OpenFeedback: openFeedback[g.Slug], Stars: []DeveloperStar{},
 		}
 		for _, s := range stars {
 			if s.Game != g.Slug {

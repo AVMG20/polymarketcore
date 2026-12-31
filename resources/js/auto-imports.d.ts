@@ -11,6 +11,7 @@ declare global {
   const ADMIN_PLAYERS_PAGE: typeof import('./composables/useAdminPlayers').ADMIN_PLAYERS_PAGE
   const ApiError: typeof import('./utils/api').ApiError
   const EffectScope: typeof import('vue').EffectScope
+  const FEEDBACK_KINDS: typeof import('./utils/feedback').FEEDBACK_KINDS
   const GEM_KINDS: typeof import('./utils/gem-kinds').GEM_KINDS
   const RELAUNCH_COOLDOWN_MS: typeof import('./composables/usePnxBridge').RELAUNCH_COOLDOWN_MS
   const apiErrorMessage: typeof import('./utils/api').apiErrorMessage
@@ -26,6 +27,7 @@ declare global {
   const defineAsyncComponent: typeof import('vue').defineAsyncComponent
   const defineComponent: typeof import('vue').defineComponent
   const effectScope: typeof import('vue').effectScope
+  const feedbackKind: typeof import('./utils/feedback').feedbackKind
   const formatDay: typeof import('./utils/gem-kinds').formatDay
   const formatDuration: typeof import('./utils/format').formatDuration
   const formatMoveTime: typeof import('./utils/gem-kinds').formatMoveTime
@@ -95,6 +97,8 @@ declare global {
   const useEmblem: typeof import('./composables/useEmblem').useEmblem
   const useFeed: typeof import('./composables/useHubData').useFeed
   const useFeedStream: typeof import('./composables/useFeedStream').useFeedStream
+  const useFeedbackList: typeof import('./composables/useFeedback').useFeedbackList
+  const useFeedbackThread: typeof import('./composables/useFeedback').useFeedbackThread
   const useGame: typeof import('./composables/useHubData').useGame
   const useGameEditor: typeof import('./composables/useGameEditor').useGameEditor
   const useGameLaunch: typeof import('./composables/useGameLaunch').useGameLaunch
@@ -110,6 +114,7 @@ declare global {
   const useModel: typeof import('vue').useModel
   const useMyApp: typeof import('./composables/useMyApps').useMyApp
   const useMyApps: typeof import('./composables/useMyApps').useMyApps
+  const useNewFeedback: typeof import('./composables/useFeedback').useNewFeedback
   const usePage: typeof import('@inertiajs/vue3').usePage
   const usePath: typeof import('./composables/usePath').usePath
   const usePlayerProfile: typeof import('./composables/useHubData').usePlayerProfile
@@ -136,6 +141,9 @@ declare global {
   // @ts-ignore
   export type { NewAppInput } from './composables/useAdminApps'
   import('./composables/useAdminApps')
+  // @ts-ignore
+  export type { NewFeedback } from './composables/useFeedback'
+  import('./composables/useFeedback')
   // @ts-ignore
   export type { IconMode } from './composables/useGameEditor'
   import('./composables/useGameEditor')
@@ -164,6 +172,7 @@ declare module 'vue' {
     readonly ADMIN_PLAYERS_PAGE: UnwrapRef<typeof import('./composables/useAdminPlayers')['ADMIN_PLAYERS_PAGE']>
     readonly ApiError: UnwrapRef<typeof import('./utils/api')['ApiError']>
     readonly EffectScope: UnwrapRef<typeof import('vue')['EffectScope']>
+    readonly FEEDBACK_KINDS: UnwrapRef<typeof import('./utils/feedback')['FEEDBACK_KINDS']>
     readonly GEM_KINDS: UnwrapRef<typeof import('./utils/gem-kinds')['GEM_KINDS']>
     readonly RELAUNCH_COOLDOWN_MS: UnwrapRef<typeof import('./composables/usePnxBridge')['RELAUNCH_COOLDOWN_MS']>
     readonly apiErrorMessage: UnwrapRef<typeof import('./utils/api')['apiErrorMessage']>
@@ -179,6 +188,7 @@ declare module 'vue' {
     readonly defineAsyncComponent: UnwrapRef<typeof import('vue')['defineAsyncComponent']>
     readonly defineComponent: UnwrapRef<typeof import('vue')['defineComponent']>
     readonly effectScope: UnwrapRef<typeof import('vue')['effectScope']>
+    readonly feedbackKind: UnwrapRef<typeof import('./utils/feedback')['feedbackKind']>
     readonly formatDay: UnwrapRef<typeof import('./utils/gem-kinds')['formatDay']>
     readonly formatDuration: UnwrapRef<typeof import('./utils/format')['formatDuration']>
     readonly formatMoveTime: UnwrapRef<typeof import('./utils/gem-kinds')['formatMoveTime']>
@@ -248,6 +258,8 @@ declare module 'vue' {
     readonly useEmblem: UnwrapRef<typeof import('./composables/useEmblem')['useEmblem']>
     readonly useFeed: UnwrapRef<typeof import('./composables/useHubData')['useFeed']>
     readonly useFeedStream: UnwrapRef<typeof import('./composables/useFeedStream')['useFeedStream']>
+    readonly useFeedbackList: UnwrapRef<typeof import('./composables/useFeedback')['useFeedbackList']>
+    readonly useFeedbackThread: UnwrapRef<typeof import('./composables/useFeedback')['useFeedbackThread']>
     readonly useGame: UnwrapRef<typeof import('./composables/useHubData')['useGame']>
     readonly useGameEditor: UnwrapRef<typeof import('./composables/useGameEditor')['useGameEditor']>
     readonly useGameLaunch: UnwrapRef<typeof import('./composables/useGameLaunch')['useGameLaunch']>
@@ -263,6 +275,7 @@ declare module 'vue' {
     readonly useModel: UnwrapRef<typeof import('vue')['useModel']>
     readonly useMyApp: UnwrapRef<typeof import('./composables/useMyApps')['useMyApp']>
     readonly useMyApps: UnwrapRef<typeof import('./composables/useMyApps')['useMyApps']>
+    readonly useNewFeedback: UnwrapRef<typeof import('./composables/useFeedback')['useNewFeedback']>
     readonly usePage: UnwrapRef<typeof import('@inertiajs/vue3')['usePage']>
     readonly usePath: UnwrapRef<typeof import('./composables/usePath')['usePath']>
     readonly usePlayerProfile: UnwrapRef<typeof import('./composables/useHubData')['usePlayerProfile']>

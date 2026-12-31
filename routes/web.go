@@ -9,6 +9,8 @@ import (
 
 	"app/access"
 	"app/handlers/admin"
+	"app/handlers/feedbackreplies"
+	"app/handlers/gamefeedback"
 	"app/handlers/hub"
 	"app/handlers/live"
 	"app/handlers/me"
@@ -30,6 +32,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Middleware(access.Players{}).Group(func(route *routing.Router) {
 		route.Get("/games", pages.Games)
 		route.Get("/games/{slug}", pages.Game)
+		route.Get("/games/{slug}/feedback", pages.Feedback)
+		route.Get("/games/{slug}/feedback/{id}", pages.FeedbackThread)
 		route.Get("/play/{slug}", pages.Play)
 		route.Get("/players/{id}", pages.Player)
 		route.Get("/leaderboard", pages.Leaderboard)
@@ -77,6 +81,13 @@ func Web(route *routing.Router, cfg *config.Config) {
 	api.Get("/gems/stats", me.Stats)
 	api.Get("/games", hub.Games)
 	api.Get("/games/{slug}", hub.Game)
+	api.Get("/games/{slug}/feedback", gamefeedback.Index)
+	api.Post("/games/{slug}/feedback", gamefeedback.Store)
+	api.Get("/games/{slug}/feedback/{id}", gamefeedback.Show)
+	api.Patch("/games/{slug}/feedback/{id}", gamefeedback.Update)
+	api.Delete("/games/{slug}/feedback/{id}", gamefeedback.Destroy)
+	api.Post("/games/{slug}/feedback/{id}/replies", feedbackreplies.Store)
+	api.Delete("/games/{slug}/feedback/{id}/replies/{reply}", feedbackreplies.Destroy)
 	api.Get("/leaderboard", hub.Leaderboard)
 	api.Get("/players/{id}", hub.Player)
 	api.Get("/feed", hub.Feed)

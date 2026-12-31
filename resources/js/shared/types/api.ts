@@ -368,6 +368,8 @@ export interface OwnedGame extends DeveloperGame {
     /** Different players and seconds played over the last 7 days. */
     weekPlayers: number
     weekSeconds: number
+    /** Feedback threads still open. */
+    openFeedback: number
 }
 
 /** `GET /api/me/apps/:id`: an app the player may manage (theirs, or any for an admin) and all its games. */
@@ -485,4 +487,57 @@ export interface AdminPlayersResponse {
     /** `email` is masked (`rij****@hotmail.com`). `adminFixed`: an ADMIN_EMAILS admin, which the role can't change. */
     players: (PlayerRef & { email: string, gems: number, stars: number, admin: boolean, adminFixed: boolean, createdAt: string })[]
     total: number
+}
+
+export type FeedbackKind = 'bug' | 'idea' | 'other'
+export type FeedbackStatus = 'open' | 'closed'
+
+/** The game a feedback list or thread belongs to. */
+export interface GameRef {
+    slug: string
+    name: string
+    icon: string | null
+    accent: string | null
+}
+
+export interface FeedbackThread {
+    id: string
+    kind: FeedbackKind
+    title: string
+    open: boolean
+    author: PlayerRef
+    replies: number
+    createdAt: string
+}
+
+/** `GET /api/games/:slug/feedback?status&before=<id>`: 30 threads, newest first. */
+export interface FeedbackListResponse {
+    game: GameRef
+    threads: FeedbackThread[]
+    /** How many threads are open and closed. */
+    open: number
+    closed: number
+    more: boolean
+}
+
+/** The opening text of a thread (`id` is the thread's) or a reply. `body` is Markdown. */
+export interface FeedbackPost {
+    id: string
+    body: string
+    author: PlayerRef
+    /** Written by the game's maker. */
+    maker: boolean
+    canDelete: boolean
+    createdAt: string
+}
+
+/** One thread: `GET`, `POST` and `PATCH` under `/api/games/:slug/feedback`, and its replies' endpoints. */
+export interface FeedbackDetailResponse {
+    game: GameRef
+    kind: FeedbackKind
+    title: string
+    open: boolean
+    canClose: boolean
+    post: FeedbackPost
+    replies: FeedbackPost[]
 }

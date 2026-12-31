@@ -30,6 +30,7 @@ const levels = computed(() => props.game.stars.filter(s => !s.retired).length)
                 <template v-if="game.weekPlayers">{{ game.weekPlayers }} {{ game.weekPlayers === 1 ? 'player' : 'players' }}, {{ formatDuration(game.weekSeconds) }} this week</template>
                 <template v-else>Not played this week</template>
                 <template v-if="levels"> · {{ levels }} {{ levels === 1 ? 'star level' : 'star levels' }}</template>
+                <template v-if="game.openFeedback && app.status === 'active'"> · <Link :href="`/games/${game.slug}/feedback`" class="font-medium text-primary hover:underline">{{ game.openFeedback }} open feedback</Link></template>
             </p>
         </div>
         <div class="flex items-center gap-2 max-sm:w-full">

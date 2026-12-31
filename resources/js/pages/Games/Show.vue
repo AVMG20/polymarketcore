@@ -136,6 +136,8 @@ const live = computed(() => counts.value[slug.value] ?? 0)
                             </li>
                         </ol>
                     </section>
+
+                    <PnxGameFeedback :slug="game.slug" />
                 </div>
 
                 <aside class="space-y-6">

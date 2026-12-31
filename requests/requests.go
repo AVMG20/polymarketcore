@@ -13,6 +13,7 @@ import (
 
 	"app/appurls"
 	"app/economy"
+	"app/feedback"
 	"app/readmodel"
 	"app/registry"
 	"app/support/check"
@@ -841,4 +842,78 @@ func ParseOwnedGame(body any) (OwnedGame, error) {
 	}
 
 	return g, nil
+}
+
+func feedbackText(field string, max int) []check.Rule[string] {
+	return []check.Rule[string]{
+		check.Trim(),
+		check.MaxLen(max).Msg(fmt.Sprintf("%s must be at most %d characters", field, max)),
+		check.Test(field+" must not contain null characters", func(s string) bool { return !strings.ContainsRune(s, 0) }),
+	}
+}
+
+// ParseNewFeedback reads the POST /api/games/:slug/feedback body; the text is optional.
+func ParseNewFeedback(body any) (feedback.NewThread, error) {
+	o, err := check.Root(body).Object("")
+	if err != nil {
+		return feedback.NewThread{}, err
+	}
+	var t feedback.NewThread
+	if t.Kind, err = o.Field("kind").Enum("kind must be 'bug', 'idea' or 'other'", feedback.Kinds...); err != nil {
+		return t, err
+	}
+	if t.Title, err = o.Field("title").String("title is required", append(feedbackText("title", 120), check.MinLen(1).Msg("title must not be empty"))...); err != nil {
+		return t, err
+	}
+	text, err := o.Field("body").NullishString("", feedbackText("body", 5_000)...)
+	if text != nil {
+		t.Body = *text
+	}
+
+	return t, err
+}
+
+// ParseFeedbackReply reads the POST …/feedback/:id/replies body.
+func ParseFeedbackReply(body any) (string, error) {
+	o, err := check.Root(body).Object("")
+	if err != nil {
+		return "", err
+	}
+
+	return o.Field("body").String("body is required", append(feedbackText("body", 5_000), check.MinLen(1).Msg("body must not be empty"))...)
+}
+
+// ParseFeedbackOpen reads the PATCH …/feedback/:id body: { open }.
+func ParseFeedbackOpen(body any) (bool, error) {
+	o, err := check.Root(body).Object("")
+	if err != nil {
+		return false, err
+	}
+
+	return o.Field("open").Bool("open must be true or false")
+}
+
+// FeedbackPage is which threads a list asks for.
+type FeedbackPage struct {
+	Open   bool
+	Before string
+}
+
+// ParseFeedbackPage reads ?status=open|closed&before=<id>.
+func ParseFeedbackPage(query any) (FeedbackPage, error) {
+	o, err := check.Root(query).Object("")
+	if err != nil {
+		return FeedbackPage{}, err
+	}
+	status, err := o.Field("status").OptionalEnum("status must be 'open' or 'closed'", "open", "closed")
+	if err != nil {
+		return FeedbackPage{}, err
+	}
+	page := FeedbackPage{Open: status != "closed"}
+	before, err := o.Field("before").OptionalString("", check.MaxLen(100))
+	if before != nil {
+		page.Before = *before
+	}
+
+	return page, err
 }

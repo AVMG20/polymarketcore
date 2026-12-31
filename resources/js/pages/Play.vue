@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3'
 import BareLayout from '@/layouts/BareLayout.vue'
-import { ArrowLeft, ExternalLink, TriangleAlert } from 'lucide-vue-next'
+import { ArrowLeft, ExternalLink, MessageSquarePlus, TriangleAlert } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import type { StarMomentData } from '@/components/pnx/StarMoment.vue'
 
@@ -74,6 +74,9 @@ function onLoad() {
 const SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-pointer-lock allow-downloads'
 
 onBeforeUnmount(() => clearTimeout(momentTimer))
+
+// Opens over the game, so giving feedback doesn't end the run.
+const feedbackOpen = ref(false)
 </script>
 
 <template>
@@ -89,6 +92,7 @@ onBeforeUnmount(() => clearTimeout(momentTimer))
                 <Link href="/gems" data-pnx-wallet class="shrink-0 rounded-full" aria-label="Gem history"><PnxGemChip :amount="me.gems" size="sm" /></Link>
                 <PnxStarChip :count="me.stars" size="sm" class="max-[380px]:hidden" />
             </template>
+            <Button v-if="launch" variant="ghost" size="icon-sm" aria-label="Give feedback" title="Give feedback" @click="feedbackOpen = true"><MessageSquarePlus /></Button>
             <Button v-if="launch" variant="ghost" size="icon-sm" as-child aria-label="Open in new tab">
                 <a :href="launch.directUrl" target="_blank" rel="noopener"><ExternalLink /></a>
             </Button>
@@ -124,5 +128,6 @@ onBeforeUnmount(() => clearTimeout(momentTimer))
         </div>
 
         <PnxStarMoment v-if="moment" :moment="moment" />
+        <PnxFeedbackDialog v-model:open="feedbackOpen" :slug="slug" :game-name="title" />
     </div>
 </template>
