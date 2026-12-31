@@ -39,8 +39,9 @@ func (Auth) Handle(r *web.Request, next web.Next) *web.Response {
 	return next(r.WithContext(context.WithValue(r.Context(), developerKey{}, dev)))
 }
 
-func developer(r *web.Request) *registry.Developer {
-	dev, _ := r.Context().Value(developerKey{}).(*registry.Developer)
+// Developer is the player whose token Auth accepted.
+func Developer(ctx context.Context) *registry.Developer {
+	dev, _ := ctx.Value(developerKey{}).(*registry.Developer)
 
 	return dev
 }
@@ -65,7 +66,7 @@ func info(r *web.Request, appID string) *web.Response {
 
 // Index lists the developer's apps.
 func Index(r *web.Request) *web.Response {
-	apps, err := registry.ListApps(r, developer(r).UserID)
+	apps, err := registry.ListApps(r, Developer(r).UserID)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -82,7 +83,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return Register(r, body, developer(r).UserID, true, http.StatusCreated)
+	return Register(r, body, Developer(r).UserID, true, http.StatusCreated)
 }
 
 // Register registers an app and answers with it and its key; the hub UI and
@@ -107,7 +108,7 @@ func Register(r *web.Request, body requests.RegisterApp, owner string, limit boo
 
 // Show is one of the developer's apps.
 func Show(r *web.Request) *web.Response {
-	app, err := registry.OwnedApp(r, developer(r).UserID, r.PathValue("id"))
+	app, err := registry.OwnedApp(r, Developer(r).UserID, r.PathValue("id"))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -117,7 +118,7 @@ func Show(r *web.Request) *web.Response {
 
 // Update changes name, baseUrl, returnUrlPrefixes or repoUrl.
 func Update(r *web.Request) *web.Response {
-	app, err := registry.OwnedApp(r, developer(r).UserID, r.PathValue("id"))
+	app, err := registry.OwnedApp(r, Developer(r).UserID, r.PathValue("id"))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -144,7 +145,7 @@ func Changes(body requests.UpdateApp) registry.Changes {
 
 // RotateKey issues a new key; the old one stops working at once.
 func RotateKey(r *web.Request) *web.Response {
-	app, err := registry.OwnedApp(r, developer(r).UserID, r.PathValue("id"))
+	app, err := registry.OwnedApp(r, Developer(r).UserID, r.PathValue("id"))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -163,7 +164,7 @@ func RotateKey(r *web.Request) *web.Response {
 // Destroy disables the app (never deleted: players' stars stay). Its key
 // stops working and its games leave the hub; an admin can enable it again.
 func Destroy(r *web.Request) *web.Response {
-	app, err := registry.OwnedApp(r, developer(r).UserID, r.PathValue("id"))
+	app, err := registry.OwnedApp(r, Developer(r).UserID, r.PathValue("id"))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -179,7 +180,7 @@ func Destroy(r *web.Request) *web.Response {
 
 // Games is the app's games and stars as the hub sees them after the last manifest.
 func Games(r *web.Request) *web.Response {
-	app, err := registry.OwnedApp(r, developer(r).UserID, r.PathValue("id"))
+	app, err := registry.OwnedApp(r, Developer(r).UserID, r.PathValue("id"))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -202,7 +203,7 @@ func Games(r *web.Request) *web.Response {
 // its app without a browser. The owner becomes a connected player; spends and
 // sets against them follow the normal rules.
 func TestLaunch(r *web.Request) *web.Response {
-	dev := developer(r)
+	dev := Developer(r)
 	app, err := registry.OwnedApp(r, dev.UserID, r.PathValue("id"))
 	if err != nil {
 		return web.Fail(err)

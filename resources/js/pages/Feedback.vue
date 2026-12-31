@@ -10,7 +10,10 @@ const { data, threads, pending, error, refresh, hasMore, loadingMore, more } = u
     <div class="mx-auto max-w-3xl space-y-6">
         <header class="space-y-1">
             <h1 class="text-3xl">My feedback</h1>
-            <p class="text-sm text-muted-foreground">Bugs and ideas you sent in.</p>
+            <p class="text-sm text-muted-foreground">
+                Bugs and ideas you sent in.
+                <Link href="/settings/developer#agent" class="font-medium text-primary hover:underline">Send them from Claude too</Link>
+            </p>
         </header>
 
         <div v-if="pending && !data" class="space-y-2" aria-hidden="true">

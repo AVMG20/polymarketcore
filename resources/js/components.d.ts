@@ -22,6 +22,7 @@ declare module 'vue' {
     PnxClaimPile: typeof import('./components/pnx/ClaimPile.vue')['default']
     PnxCloseFeedbackDialog: typeof import('./components/pnx/CloseFeedbackDialog.vue')['default']
     PnxConfirmDialog: typeof import('./components/pnx/ConfirmDialog.vue')['default']
+    PnxConnectAgent: typeof import('./components/pnx/ConnectAgent.vue')['default']
     PnxContinueTile: typeof import('./components/pnx/ContinueTile.vue')['default']
     PnxDiscordButton: typeof import('./components/pnx/DiscordButton.vue')['default']
     PnxEmblemEditor: typeof import('./components/pnx/EmblemEditor.vue')['default']

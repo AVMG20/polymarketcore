@@ -96,6 +96,7 @@ func LLMs(r *web.Request) *web.Response {
 - [OpenAPI 3.1](` + hub + `/api/v1/openapi.json): every /api/v1 endpoint (developer token and app key)
 - [Reference game server](` + hub + `/developers/hello-game/server.ts): Bun + jose, no framework
 - [Reference game page](` + hub + `/developers/hello-game/index.html)
+- [MCP server](` + hub + `/mcp): report bugs and ideas on games, and read, answer and close the feedback on your own games (streamable HTTP, developer token)
 - [JWKS](` + hub + `/.well-known/jwks.json): launch token keys
 `)
 }

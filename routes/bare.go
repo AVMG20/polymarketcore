@@ -6,11 +6,12 @@ import (
 
 	"app/handlers/appapi"
 	"app/handlers/devapi"
+	"app/handlers/mcp"
 	"app/handlers/public"
 )
 
 // Bare holds the cookieless routes: the app API (contract §2), the developer
-// API (§2a) and the public documents. They run no session, CSRF or Inertia.
+// API (§2a), the MCP server and the public documents. They run no session, CSRF or Inertia.
 func Bare(route *routing.Router, cfg *config.Config) {
 	route.Get("/.well-known/jwks.json", public.JWKS)
 	route.Get("/developers.md", public.DevelopersMD)
@@ -29,6 +30,8 @@ func Bare(route *routing.Router, cfg *config.Config) {
 	dev.Get("/apps/{id}/games", devapi.Games)
 	dev.Post("/apps/{id}/test-launch", devapi.TestLaunch)
 	dev.Fallback(notFound)
+
+	route.Middleware(devapi.Auth{}).Handle("/mcp", mcp.Server())
 
 	app := route.Prefix("/api/v1").Middleware(appapi.Auth{})
 	app.Get("/ping", appapi.Ping)

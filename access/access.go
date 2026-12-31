@@ -3,6 +3,7 @@
 package access
 
 import (
+	"context"
 	"io"
 	"net/http"
 	"net/url"
@@ -21,8 +22,8 @@ import (
 )
 
 // IsAdmin reports whether a player is an admin: role admin or an email in ADMIN_EMAILS.
-func IsAdmin(r *web.Request, u *models.User) bool {
-	return u != nil && (u.Role == "admin" || services.From(r).IsAdminEmail(u.Email))
+func IsAdmin(ctx context.Context, u *models.User) bool {
+	return u != nil && (u.Role == "admin" || services.From(ctx).IsAdminEmail(u.Email))
 }
 
 // Role is the effective role, with ADMIN_EMAILS applied.

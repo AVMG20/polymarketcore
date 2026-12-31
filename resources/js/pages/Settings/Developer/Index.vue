@@ -84,11 +84,21 @@ async function confirmRevoke() {
             </ul>
         </section>
 
+        <section id="agent" class="scroll-mt-20 space-y-4">
+            <div>
+                <h2 class="text-xl">Feedback in Claude</h2>
+                <p class="max-w-prose text-sm text-muted-foreground">
+                    Connect Claude Code once. Then ask it to report a bug you ran into, or to go through the open feedback on your own games and fix it.
+                </p>
+            </div>
+            <PnxConnectAgent />
+        </section>
+
         <section class="space-y-4">
             <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
                 <div>
                     <h2 class="text-xl">Developer tokens</h2>
-                    <p class="text-sm text-muted-foreground">With a token, a coding agent can add and change games for you.</p>
+                    <p class="text-sm text-muted-foreground">With a token, a coding agent can manage your games and write feedback in your name.</p>
                 </div>
                 <form class="flex w-full gap-2 sm:w-auto" @submit.prevent="submitToken">
                     <Input v-model="tokenName" placeholder="Token name" aria-label="Token name" maxlength="60" class="sm:w-52" required />
@@ -127,7 +137,7 @@ async function confirmRevoke() {
         <PnxConfirmDialog
             v-model:open="revokeOpen"
             :title="`Revoke ${revoking?.name}?`"
-            text="Agents using it can't change your games any more. The games stay up."
+            text="Agents using it can't manage your games or write feedback any more. The games stay up."
             action="Revoke"
             :busy="tokenBusy"
             @confirm="confirmRevoke"
